@@ -10,14 +10,12 @@ ENV VERSION=0.12.7
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         wget \
-        build-essential \
-        zlib1g-dev \
+        unzip \
     && wget --no-check-certificate https://sourceforge.net/projects/bowtie-bio/files/bowtie/${VERSION}/bowtie-${VERSION}-linux-x86_64.zip \
-    && apt-get install -y unzip \
     && unzip bowtie-${VERSION}-linux-x86_64.zip \
     && mv bowtie-${VERSION}/bowtie* /usr/local/bin/ \
     && rm -rf bowtie-${VERSION}* \
-    && apt-get remove -y wget build-essential zlib1g-dev \
+    && apt-get remove -y wget unzip \
     && apt-get autoremove -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
