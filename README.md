@@ -14,7 +14,7 @@ Les données (FASTQ, génomes, BAM) télécharger depuis leurs liens
 et les dossiers générés par Nextflow (work/, results/) crée par le workflow 
 
 
-## Manip VM
+## Manip setup de la VM
 
 Si vous travaillez sur la VM IFB, il faut copier la clé SSH que vous avez entré sur BioSphere et la copier dans Github
 
@@ -29,17 +29,30 @@ git config --global user.email "***@***"
 git clone **lien de votre fork**
 ```
 
-**Pas à faire : création d'un gitignore pour pas push des fichiers qu'on veut pas sur le repo :)** :
-```
-printf '%s\n' '*.img' '*.sif' '*.fastq' '*.fastq.gz' '*.bam' 'work/' '.nextflow*' 'results/' >> .gitignore
-```
-
-puis on installe apptainer car capable de lire des .img et aussi les dockerfiles (aksip, je crois il avait dit ça):
+puis on installe java, nextflow et apptainer car capable de lire des .img et aussi les dockerfiles (aksip, je crois il avait dit ça):
 ```
 sudo add-apt-repository -y ppa:apptainer/ppa
 sudo apt update
 sudo apt install -y openjdk-21-jdk apptainer pipx graphviz
 apptainer --version
+java -version
+mkdir -p ~/bin && cd ~/bin && curl -s https://get.nextflow.io | bash
+source ~/.profile
+nextflow -v
+cd
+```
+
+Quand tout est installé vous pouvez déjà testé cette commande normalement il créée un fichier data et télécharge les données
+```
+cd Reprohack_projet_grp1/Article2
+nextflow run main.nf --infosRead samples_test.csv
+```
+
+
+
+**Pas à faire : création d'un gitignore pour pas push des fichiers qu'on veut pas sur le repo :)** :
+```
+printf '%s\n' '*.img' '*.sif' '*.fastq' '*.fastq.gz' '*.bam' 'work/' '.nextflow*' 'results/' >> .gitignore
 ```
 
 **(Pas à faire mais pour vous montrer comment j'ai trouver les images)**
@@ -59,8 +72,6 @@ damona search samtools
 Il affiche toutes les versions dispo il faut trouver le lien de notre version boom ça fait des chocapics
 **fin de l'explication (applause)**
 
-
-## Téléchargement de zinzin des images de foufou
 Pour télécharger les .img
 ```
 wget https://zenodo.org/record/10894351/files/sratoolkit_3.1.0.img
