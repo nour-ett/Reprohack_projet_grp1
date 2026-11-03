@@ -1,8 +1,7 @@
 // Paramètres par défaut (modifiables : nextflow run main.nf --samples autre.csv)
 params.genome_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=CP000253.1&rettype=fasta"
 params.gff_url    = "https://www.ncbi.nlm.nih.gov/sviewer/viewer.cgi?db=nuccore&report=gff3&id=CP000253.1"
-params.infosRead    = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne 
-
+params.infosRead = "infosRead.csv" # https://www.ncbi.nlm.nih.gov/Traces/study/?acc=PRJNA586837&o=acc_s%3Aa
 
 
 process readsDownload {
@@ -54,7 +53,10 @@ process genomeIndex {
 
 
 workflow {
-    reads = readsDownload()
+    sras = channel.fromPath(params.infosRead)
+                  .splitCsv(header: true)
+                  .map { row -> row.Run }
+    reads = readsDownload(sras)
 
     genome = genomeDownload(params.genome_url)
     annotation = AnnotDownload(params.gff_url)
