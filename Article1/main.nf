@@ -25,7 +25,7 @@ process genomeDownload {
     path "reference.fasta"
     script:
     """
-    wget -q -O reference.fasta ${url}
+    wget -q -O reference.fasta '${url}'
     """
 }
 
@@ -37,17 +37,19 @@ process AnnotDownload {
     path "reference.gff"
     script:
     """
-    wget -O reference.gff ${url}
+    wget -O reference.gff '${url}'
     """
 }
 
 process genomeIndex {
     publishDir "data"
+    input:
+    path file
     output:
-    path "genome_index"
+    path "genome_index*"
     script:
     """
-    bowtie-build data/reference.fasta genome_index
+    bowtie-build $file genome_index
     """
 }
 
@@ -60,6 +62,6 @@ workflow {
 
     genome = genomeDownload(params.genome_url)
     annotation = AnnotDownload(params.gff_url)
-    
-    index = genomeIndex()
+    def file = file("data/reference.fasta")    
+    index = genomeIndex(file)
 }
