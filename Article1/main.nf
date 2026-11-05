@@ -63,5 +63,5 @@ workflow {
     genome = genomeDownload(params.genome_url)
     annotation = AnnotDownload(params.gff_url)
     def file = file("data/reference.fasta")    
-    index = genomeIndex(file)
+    index = genomeIndex(genome)
 }
