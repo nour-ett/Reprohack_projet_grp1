@@ -1,7 +1,7 @@
-// Paramètres par défaut (modifiables : nextflow run main.nf --samples autre.csv)
+// Paramètres par défaut (modifiables : nextflow run main.nf )
 params.genome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/dna/Mus_musculus.GRCm38.dna.toplevel.fa.gz"
 params.gff_url    = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
-params.infosRead    = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne 
+params.infosRead    = "samples_test.csv"    // CSV construit à la main comme dit dans la consigne 
 
 process genomeDownload {
     publishDir "data"
@@ -32,11 +32,27 @@ process readsDownload {
     input:
     val srr
     output:
-    path "${srr}*.fastq.gz"
+    path "${srr}*.fastq"
     script:
     """
-    fasterq-dump --progress ${srr}
-    gzip ${srr}*.fastq
+        prefetch ${srr}
+        echo "prefetch done"
+        fasterq-dump ${srr} --threads 4 --temp . --progress
+        echo "fasterq-dump done"
+    """
+}
+
+process compressReads {
+    publishDir "data/fastq"
+    input:
+    path fastqs
+    output:
+    path "*.fastq.gz"
+    script:
+    """
+    for f in ${fastqs}; do
+        pigz -p 4 -c "\$f" > "\$f.gz"
+    done
     """
 }
 
@@ -48,4 +64,5 @@ workflow {
                   .splitCsv(header: true)
                   .map { row -> row.run }
     reads = readsDownload(test)
+    compressReads(reads)
 }
