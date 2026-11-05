@@ -44,6 +44,9 @@ cd
 
 Quand tout est installé vous pouvez déjà testé cette commande normalement il créée un fichier data et télécharge les données
 ```
+cd Reprohack_projet_grp1/Article1
+nextflow run main.nf --infosRead infosRead.csv
+-
 cd Reprohack_projet_grp1/Article2
 nextflow run main.nf --infosRead samples_test.csv
 ```
