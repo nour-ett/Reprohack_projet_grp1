@@ -9,7 +9,7 @@ mkdir -p ~/bin && cd ~/bin && curl -s https://get.nextflow.io | bash
 source ~/.profile
 nextflow -v
 cd
-
+cd Reprohack_projet_grp1
 # Construction des images (à lancer depuis la racine du dépôt, là où se trouve Containers/)
 
 docker build -t bowtie:0.12.7 Containers/bowtie_Docker/
