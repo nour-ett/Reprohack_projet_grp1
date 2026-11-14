@@ -31,6 +31,11 @@ apptainer build Containers/FC_docker/featurecounts_1.4.6-p3.img docker-daemon://
 # Lancement des pipelines
 # ATTENTION : Pour tester les deux pipelines sont param sur un seul READ
 
-nextflow run Article1/main.nf --infosRead test_reads.csv
+# Workflow 1 : Ajouter --infosRead test_reads.csv pour tester sur un échantillon
 
-nextflow run Article2/main.nf
+# Workflow 2 : Ajouter --infosRead samples_test.csv pour tester sur plusieurs échantillons
+# Workflow 2 : Ajouter --download false pour ne pas télécharger les fichiers de référence (si déjà téléchargés) (Gain de temps conséquent)
+
+(cd Article1 && nextflow run main.nf)
+echo "Workflow 1 terminé"
+(cd Article2 && nextflow run main.nf)
