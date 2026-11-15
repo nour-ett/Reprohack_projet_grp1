@@ -27,6 +27,8 @@ apptainer build Containers/FC_docker/featurecounts_1.4.6-p3.img docker-daemon://
 # docker build -t deseq2:1.16.1 Containers/Deseq2_Docker/
 # apptainer build Containers/Deseq2_Docker/deseq2_1.16.1.img docker-daemon://deseq2:1.16.1
 
+docker build -t sra-pigz:3.1.0 Containers/sratool_pigz_docker/
+apptainer build Containers/sratool_pigz_docker/sra_pigz_3.1.0.img docker-daemon://sra-pigz:3.1.0
 
 # Lancement des pipelines
 # ATTENTION : Pour tester les deux pipelines sont param sur un seul READ
@@ -36,6 +38,6 @@ apptainer build Containers/FC_docker/featurecounts_1.4.6-p3.img docker-daemon://
 # Workflow 2 : Ajouter --infosRead samples_test.csv pour tester sur plusieurs échantillons
 # Workflow 2 : Ajouter --download false pour ne pas télécharger les fichiers de référence (si déjà téléchargés) (Gain de temps conséquent)
 
-(cd Article1 && nextflow run main.nf)
+(cd Article1 && nextflow run main.nf --infosRead test_reads.csv)
 echo "Workflow 1 terminé"
-(cd Article2 && nextflow run main.nf)
+(cd Article2 && nextflow run main.nf --infosRead samples_test.csv)

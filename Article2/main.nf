@@ -29,27 +29,17 @@ process AnnotDownload {
 }
 
 process readsDownload {
+    publishDir "data/fastq"
     input:
     val srr
     output:
-    tuple val(srr), path("${srr}_1.fastq"), path("${srr}_2.fastq")
+    tuple val(srr), path("${srr}_1.fastq.gz"), path("${srr}_2.fastq.gz")
     script:
     """
     prefetch ${srr}
     fasterq-dump ${srr} --threads ${task.cpus} --temp . --progress
-    """
-}
-
-process compressReads {
-    publishDir "data/fastq"
-    input:
-    tuple val(srr), path(r1), path(r2)
-    output:
-    tuple val(srr), path("${r1}.gz"), path("${r2}.gz")
-    script:
-    """
-    pigz -p ${task.cpus} -c ${r1} > ${r1}.gz
-    pigz -p ${task.cpus} -c ${r2} > ${r2}.gz
+    pigz -p ${task.cpus} ${srr}_1.fastq ${srr}_2.fastq
+    rm -rf ${srr}
     """
 }
 
@@ -59,7 +49,7 @@ workflow {
         genome     = genomeDownload(params.genome_url)
         annotation = AnnotDownload(params.gff_url)
         ids   = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.run }
-        reads = compressReads(readsDownload(ids))
+        reads = readsDownload(ids)
     } else {
         genome     = channel.fromPath("data/genome.fa.gz")
         annotation = channel.fromPath("data/annotation.gff3.gz")
