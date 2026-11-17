@@ -1,3 +1,10 @@
+
+#export GITHUB_ACTOR="nour-ett"
+#export GITHUB_TOKEN="my token"
+export GITHUB_REPOSITORY="nour-ett/reprohack_projet_grp1"
+
+apptainer registry login -u "${GITHUB_ACTOR}" --password-stdin docker://ghcr.io
+
 # Installation des packages
 
 sudo add-apt-repository -y ppa:apptainer/ppa
@@ -14,21 +21,27 @@ cd Reprohack_projet_grp1
 
 docker build -t bowtie:0.12.7 Containers/bowtie_Docker/
 apptainer build Containers/bowtie_Docker/bowtie_0.12.7.img docker-daemon://bowtie:0.12.7
+apptainer push Containers/bowtie_Docker/bowtie_0.12.7.img oras://ghcr.io/${GITHUB_REPOSITORY}/bowtie:0.12.7
 
 docker build -t cutadapt:1.11 Containers/cutadapt_Docker/
 apptainer build Containers/cutadapt_Docker/cutadapt_1.11.img docker-daemon://cutadapt:1.11
+apptainer push Containers/cutadapt_Docker/cutadapt_1.11.img oras://ghcr.io/${GITHUB_REPOSITORY}/cutadapt:1.11
 
 docker build -t featurecounts:1.4.6-p3 Containers/FC_docker/
 apptainer build Containers/FC_docker/featurecounts_1.4.6-p3.img docker-daemon://featurecounts:1.4.6-p3
+apptainer push Containers/FC_docker/featurecounts_1.4.6-p3.img oras://ghcr.io/${GITHUB_REPOSITORY}/featurecounts:1.4.6-p3
 
 # docker build -t r:3.4.1 Containers/R_docker/
 # apptainer build Containers/R_docker/r_3.4.1.img docker-daemon://r:3.4.1
+# apptainer push Containers/R_docker/r_3.4.1.img oras://ghcr.io/${GITHUB_REPOSITORY}/r:3.4.1
 
 # docker build -t deseq2:1.16.1 Containers/Deseq2_Docker/
 # apptainer build Containers/Deseq2_Docker/deseq2_1.16.1.img docker-daemon://deseq2:1.16.1
+# apptainer push Containers/Deseq2_Docker/deseq2_1.16.1.img oras://ghcr.io/${GITHUB_REPOSITORY}/deseq2:1.16.1
 
 docker build -t sra-pigz:3.1.0 Containers/sratool_pigz_docker/
 apptainer build Containers/sratool_pigz_docker/sra_pigz_3.1.0.img docker-daemon://sra-pigz:3.1.0
+apptainer push Containers/sratool_pigz_docker/sra_pigz_3.1.0.img oras://ghcr.io/${GITHUB_REPOSITORY}/sra-pigz:3.1.0
 
 # Lancement des pipelines
 # ATTENTION : Pour tester les deux pipelines sont param sur un seul READ

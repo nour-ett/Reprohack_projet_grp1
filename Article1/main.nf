@@ -12,8 +12,10 @@ process readsDownload {
     path "${srr}*.fastq.gz"
     script:
     """
-    fasterq-dump --progress ${srr}
-    gzip ${srr}*.fastq
+    prefetch ${srr}
+    fasterq-dump ${srr} --threads ${task.cpus} --temp . --progress
+    pigz -p ${task.cpus} ${srr}.fastq
+    rm -rf ${srr}
     """
 }
 
