@@ -2,7 +2,7 @@
 params.genome_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=CP000253.1&rettype=fasta"
 params.gff_url    = "https://www.ncbi.nlm.nih.gov/sviewer/viewer.cgi?db=nuccore&report=gff3&id=CP000253.1"
 params.infosRead = "infosRead.csv" //https://www.ncbi.nlm.nih.gov/Traces/study/?acc=PRJNA586837&o=acc_s%3Aa
-
+params.download = true
 
 process readsDownload {
     publishDir "data/fastq"
@@ -16,6 +16,19 @@ process readsDownload {
     gzip ${srr}*.fastq
     """
 }
+
+process trimmingReads {
+    publishDir "data/trimmed"
+    input:
+    path file_fastq
+    output:
+    path "${file_fastq.baseName}.trimmed.fastq.gz" 
+    script:
+    """
+    cutadapt -q 20 -m 25 -o "${file_fastq.baseName}.trimmed.fastq.gz" "${file_fastq}"
+    """
+}
+
 
 process genomeDownload {
     publishDir "data"
@@ -59,7 +72,7 @@ workflow {
                   .splitCsv(header: true)
                   .map { row -> row.Run }
     reads = readsDownload(sras)
-
+    trimmed = trimmingReads(reads)
     genome = genomeDownload(params.genome_url)
     annotation = AnnotDownload(params.gff_url)
     def file = file("data/reference.fasta")    
