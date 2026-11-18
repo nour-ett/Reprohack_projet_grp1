@@ -71,7 +71,15 @@ workflow {
     sras = channel.fromPath(params.infosRead)
                   .splitCsv(header: true)
                   .map { row -> row.Run }
-    reads = readsDownload(sras)
+    if (params.download.toBoolean()) {
+        println "Download"
+        reads = readsDownload(sras)
+    }
+    else {
+        reads = channel.fromPath("data/fastq/*.fastq.gz")
+
+        println "FASTQ files found: ${reads}"
+    }
     trimmed = trimmingReads(reads)
     genome = genomeDownload(params.genome_url)
     annotation = AnnotDownload(params.gff_url)
