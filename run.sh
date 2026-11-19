@@ -1,10 +1,4 @@
 
-#export GITHUB_ACTOR="nour-ett"
-#export GITHUB_TOKEN="my_token"
-#export GITHUB_REPOSITORY="nour-ett/reprohack_projet_grp1"
-
-echo "${GITHUB_TOKEN}" | apptainer registry login -u "${GITHUB_ACTOR}" --password-stdin docker://ghcr.io
-
 # Installation des packages
 
 sudo add-apt-repository -y ppa:apptainer/ppa
@@ -17,6 +11,13 @@ source ~/.profile
 nextflow -v
 cd
 cd Reprohack_projet_grp1
+
+#export GITHUB_ACTOR="nour-ett"
+#export GITHUB_TOKEN="my_token"
+#export GITHUB_REPOSITORY="nour-ett/reprohack_projet_grp1"
+
+#echo "${GITHUB_TOKEN}" | apptainer registry login -u "${GITHUB_ACTOR}" --password-stdin docker://ghcr.io
+
 # Construction des images (à lancer depuis la racine du dépôt, là où se trouve Containers/)
 
 docker build -t bowtie:0.12.7 Containers/bowtie_Docker/
@@ -46,6 +47,14 @@ apptainer push Containers/Deseq2_3.6_Docker/deseq2_3.6.img oras://ghcr.io/${GITH
 docker build -t sra-pigz:3.1.0 Containers/sratool_pigz_docker/
 apptainer build Containers/sratool_pigz_docker/sra_pigz_3.1.0.img docker-daemon://sra-pigz:3.1.0
 apptainer push Containers/sratool_pigz_docker/sra_pigz_3.1.0.img oras://ghcr.io/${GITHUB_REPOSITORY}/sra-pigz:3.1.0
+
+docker build -t trimmomatic:0.39 Containers/trimmomatic/
+apptainer build Containers/trimmomatic/trimmomatic_0.39.img docker-daemon://trimmomatic:0.39
+apptainer push Containers/trimmomatic/trimmomatic_0.39.img oras://ghcr.io/${GITHUB_REPOSITORY}/trimmomatic:0.39
+
+docker build -t salmon:1.2.1 Containers/salmon/
+apptainer build Containers/salmon/salmon_1.2.1.img docker-daemon://salmon:1.2.1
+apptainer push Containers/salmon/salmon_1.2.1.img oras://ghcr.io/${GITHUB_REPOSITORY}/salmon:1.2.1
 
 # Lancement des pipelines
 # ATTENTION : Pour tester les deux pipelines sont param sur un seul READ
