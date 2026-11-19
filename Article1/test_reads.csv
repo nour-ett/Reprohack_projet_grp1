@@ -1,0 +1,2 @@
+Run,Assay Type,AvgSpotLen,Bases,BioProject,BioSample,Bytes,Center Name,Consent,DATASTORE filetype,DATASTORE provider,DATASTORE region,Experiment,GEO_Accession (exp),Instrument,LibraryLayout,LibrarySelec>
+SRR10379721,RNA-Seq,65,3373922500,PRJNA586837,SAMN13168924,1232032157,GEO,public,"fastq,run.zq,sra","gs,ncbi,s3","gs.us-east1,ncbi.public,s3.us-east-1",SRX7080612,GSM4145661,Illumina HiSeq 2500,SINGLE,c>

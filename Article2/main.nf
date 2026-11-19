@@ -1,7 +1,8 @@
 // Paramètres par défaut (modifiables : nextflow run main.nf )
 params.genome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/dna/Mus_musculus.GRCm38.dna.toplevel.fa.gz"
 params.gff_url    = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
-params.infosRead    = "samples_test.csv"    // CSV construit à la main comme dit dans la consigne 
+params.infosRead    = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
+params.download = true
 
 process genomeDownload {
     publishDir "data"
@@ -32,37 +33,26 @@ process readsDownload {
     input:
     val srr
     output:
-    path "${srr}*.fastq"
+    tuple val(srr), path("${srr}_1.fastq.gz"), path("${srr}_2.fastq.gz")
     script:
     """
-        prefetch ${srr}
-        echo "prefetch done"
-        fasterq-dump ${srr} --threads 4 --temp . --progress
-        echo "fasterq-dump done"
-    """
-}
-
-process compressReads {
-    publishDir "data/fastq"
-    input:
-    path fastqs
-    output:
-    path "*.fastq.gz"
-    script:
-    """
-    for f in ${fastqs}; do
-        pigz -p 4 -c "\$f" > "\$f.gz"
-    done
+    prefetch ${srr}
+    fasterq-dump ${srr} --threads ${task.cpus} --temp . --progress
+    pigz -p ${task.cpus} ${srr}_1.fastq ${srr}_2.fastq
+    rm -rf ${srr}
     """
 }
 
 workflow {
-    genome = genomeDownload(params.genome_url)
-    annotation = AnnotDownload(params.gff_url)
-
-    test = channel.fromPath(params.infosRead)
-                  .splitCsv(header: true)
-                  .map { row -> row.run }
-    reads = readsDownload(test)
-    compressReads(reads)
+    
+    if (params.download) {
+        genome     = genomeDownload(params.genome_url)
+        annotation = AnnotDownload(params.gff_url)
+        ids   = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.run }
+        reads = readsDownload(ids)
+    } else {
+        genome     = channel.fromPath("data/genome.fa.gz")
+        annotation = channel.fromPath("data/annotation.gff3.gz")
+        reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
+    }
 }
