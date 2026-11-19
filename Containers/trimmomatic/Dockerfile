@@ -1,22 +1,19 @@
-# inspiré du code de https://hub.docker.com/r/alexcoppe/trimmomatic/dockerfile
+FROM ubuntu:20.04
 
-
-# on importe une image qui contient java avec ubuntu 8 dessus (qui ne fait que executer, donc moins lourd)
-FROM eclipse-temurin:8-jre
-
-ENV TRIMMOMATIC_VERSION=0.39
+ENV VERSION=0.39
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends procps unzip wget ca-certificates \
-    && rm -rf /var/lib/apt/lists/* \
-    && cd /tmp \
-    && wget -q https://github.com/usadellab/Trimmomatic/releases/download/v${TRIMMOMATIC_VERSION}/Trimmomatic-${TRIMMOMATIC_VERSION}.zip \
-    && unzip Trimmomatic-${TRIMMOMATIC_VERSION}.zip \
-    && mv Trimmomatic-${TRIMMOMATIC_VERSION}/trimmomatic-${TRIMMOMATIC_VERSION}.jar /opt/trimmomatic.jar \
-    && mv Trimmomatic-${TRIMMOMATIC_VERSION}/adapters /opt/adapters \
-    && rm -rf /tmp/Trimmomatic-${TRIMMOMATIC_VERSION}* \
-# on créer un raccourcie qui nous permettra d'executer tout ca (à peut près la meme chose que le entrypoint)
-    && printf '#!/bin/bash\nexec java -jar /opt/trimmomatic.jar "$@"\n' > /usr/local/bin/trimmomatic \ 
-    && chmod +x /usr/local/bin/trimmomatic
+    && apt-get install -y --no-install-recommends procps openjdk-8-jre-headless wget ca-certificates unzip \
+    && wget -q https://github.com/usadellab/Trimmomatic/releases/download/v${VERSION}/Trimmomatic-${VERSION}.zip \
+    && unzip Trimmomatic-${VERSION}.zip \
+    && mv Trimmomatic-${VERSION} /opt/trimmomatic \
+    && rm -f Trimmomatic-${VERSION}.zip \
+    && apt-get purge -y wget unzip \
+    && apt-get autoremove -y \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
-# après on build avec docker build -t trimmomatic:0.39 .
+ENV LANG=C.UTF-8
+
+ENTRYPOINT ["java", "-jar", "/opt/trimmomatic/trimmomatic-0.39.jar"] 
+# obligé de faire ca comme ca pour pouvoir lancer (car le .jar ne peux pas etre lancer sans qu'on spécifie java)
