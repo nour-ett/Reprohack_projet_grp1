@@ -3,6 +3,8 @@ params.genome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/
 params.gff_url    = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
 params.infosRead    = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
 params.download = true
+params.adapters = "/usr/local/lib/trimmomatic/adapters/TruSeq3-PE.fa"   // à remplacer par le chemin complet dans l'image (voir plus bas)
+
 
 process genomeDownload {
     publishDir "data"
@@ -43,9 +45,24 @@ process readsDownload {
     """
 }
 
+process trimmomatic {
+    input:
+    tuple val(srr), path(r1), path(r2)
+    output:
+    tuple val(srr), path("${srr}_1P.fastq.gz"), path("${srr}_2P.fastq.gz")
+    script:
+    """
+    trimmomatic PE -threads ${task.cpus} ${r1} ${r2} \
+        ${srr}_1P.fastq.gz ${srr}_1U.fastq.gz \
+        ${srr}_2P.fastq.gz ${srr}_2U.fastq.gz \
+        ILLUMINACLIP:${params.adapters}:2:30:10 \
+        LEADING:25 TRAILING:25 MINLEN:50
+    """
+}
+
 workflow {
     
-    if (params.download) {
+    if (params.download.toBoolean()) {
         genome     = genomeDownload(params.genome_url)
         annotation = AnnotDownload(params.gff_url)
         ids   = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.run }
@@ -55,4 +72,8 @@ workflow {
         annotation = channel.fromPath("data/annotation.gff3.gz")
         reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
     }
+    
+    // transcripts = gffread(genome, annotation)
+    // index       = salmonIndex(transcripts)
+    trimmed     = trimmomatic(reads)
 }
