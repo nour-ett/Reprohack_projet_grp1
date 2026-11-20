@@ -9,11 +9,13 @@ process readsDownload {
     input:
     val srr
     output:
-    path "${srr}*.fastq.gz"
+    path "${srr}.fastq.gz"
     script:
     """
-    fasterq-dump --progress ${srr}
-    gzip ${srr}*.fastq
+    prefetch ${srr}
+    fasterq-dump ${srr} --threads 4 --temp . --progress
+    pigz -p 4 ${srr}.fastq
+    rm -rf ${srr}
     """
 }
 
@@ -22,10 +24,11 @@ process trimmingReads {
     input:
     path file_fastq
     output:
-    path "${file_fastq.baseName}.trimmed.fastq.gz" 
+    path "*.trimmed.fastq.gz" // {srr}.trimmed.gz
     script:
+    def srr = file_fastq.name.replaceFirst(/\.fastq\.gz$/, '')
     """
-    cutadapt -q 20 -m 25 -o "${file_fastq.baseName}.trimmed.fastq.gz" "${file_fastq}"
+    cutadapt -q 20 -m 25 -o "${srr}.trimmed.fastq.gz" "${file_fastq}"
     """
 }
 
@@ -66,6 +69,32 @@ process genomeIndex {
     """
 }
 
+process mappingBowtie {
+    publishDir "data/mapping"
+    input:
+    path gz_trimmed
+    output:
+    path "${gz_trimmed.stem}_mapped"
+    script:
+    """
+    bowtie -p 4 -S <INDEX NAME> <(gunzip -c gz_trimmed ) 
+    """
+}
+
+process mappingSamtools {
+    publishDir "data/samtools"
+    input:
+    path bowtie_file
+    output:
+    path "${bowtie_file.stem}.sam"
+    script:
+    """
+    samtools sort -@ 4 "${bowtie_file.stem}.bam"
+    samtools index "${bowtie_file.stem}.bam"
+    """
+}
+
+
 
 workflow {
     sras = channel.fromPath(params.infosRead)
@@ -76,8 +105,7 @@ workflow {
         reads = readsDownload(sras)
     }
     else {
-        reads = channel.fromPath("data/fastq/*.fastq.gz")
-
+        reads = channel.fromPath("data/fastq/SRR10379721.fastq.gz")
         println "FASTQ files found: ${reads}"
     }
     trimmed = trimmingReads(reads)
