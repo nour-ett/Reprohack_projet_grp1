@@ -15,7 +15,7 @@ cd Reprohack_projet_grp1
 #export GITHUB_ACTOR="nour-ett"
 #export GITHUB_TOKEN="my_token"
 #export GITHUB_REPOSITORY="nour-ett/reprohack_projet_grp1"
-
+#
 #echo "${GITHUB_TOKEN}" | apptainer registry login -u "${GITHUB_ACTOR}" --password-stdin docker://ghcr.io
 
 # Construction des images (à lancer depuis la racine du dépôt, là où se trouve Containers/)
@@ -56,6 +56,10 @@ docker build -t salmon:1.2.1 Containers/salmon/
 apptainer build Containers/salmon/salmon_1.2.1.img docker-daemon://salmon:1.2.1
 apptainer push Containers/salmon/salmon_1.2.1.img oras://ghcr.io/${GITHUB_REPOSITORY}/salmon:1.2.1
 
+docker build -t samtools:1.21 Containers/samtools_Docker/
+apptainer build Containers/samtools_Docker/samtools_1.21.img docker-daemon://samtools:1.21
+apptainer push Containers/samtools_Docker/samtools_1.21.img oras://ghcr.io/${GITHUB_REPOSITORY}/samtools:1.21
+
 # Lancement des pipelines
 # ATTENTION : Pour tester les deux pipelines sont param sur un seul READ
 
@@ -67,3 +71,4 @@ apptainer push Containers/salmon/salmon_1.2.1.img oras://ghcr.io/${GITHUB_REPOSI
 (cd Article1 && nextflow run main.nf --infosRead test_reads.csv)
 echo "Workflow 1 terminé"
 (cd Article2 && nextflow run main.nf --infosRead samples_test.csv)
+
