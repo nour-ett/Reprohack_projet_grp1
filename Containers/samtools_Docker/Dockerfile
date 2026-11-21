@@ -1,6 +1,12 @@
-FROM ubuntu:22.04
+FROM condaforge/miniforge3:24.9.2-0
+RUN conda install -y \
+    -c conda-forge \
+    -c bioconda \
+    samtools=1.21 \
+    && conda clean -afy
 
-RUN apt-get update && apt-get install -y \
-    samtools=1.13+dfsg-2ubuntu0.1 \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+ENV PATH="/opt/conda/bin:${PATH}"
+
+WORKDIR /data
+
+CMD ["samtools"]
