@@ -3,6 +3,7 @@ params.genome_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?d
 params.gff_url    = "https://www.ncbi.nlm.nih.gov/sviewer/viewer.cgi?db=nuccore&report=gff3&id=CP000253.1"
 params.infosRead = "infosRead.csv" //https://www.ncbi.nlm.nih.gov/Traces/study/?acc=PRJNA586837&o=acc_s%3Aa
 params.download = true
+params.trimming = true
 
 process readsDownload {
     publishDir "data/fastq"
@@ -62,7 +63,7 @@ process genomeIndex {
     input:
     path file
     output:
-    path "genome_index*"
+    path("genome_index.*", arity: '6', emit: index_files)
     script:
     """
     bowtie-build $file genome_index
@@ -72,25 +73,27 @@ process genomeIndex {
 process mappingBowtie {
     publishDir "data/mapping"
     input:
-    path gz_trimmed
+    tuple path(index_files), path(gz_trimmed)
     output:
-    path "${gz_trimmed.stem}_mapped"
+    path "${gz_trimmed.baseName}_mapped.sam"
     script:
     """
-    bowtie -p 4 -S <INDEX NAME> <(gunzip -c gz_trimmed ) 
+    gunzip -c ${gz_trimmed} > trimmed_reads.fastq
+    bowtie -p 4 -S genome_index trimmed_reads.fastq \
+    > "${gz_trimmed.baseName}_mapped.sam"
     """
 }
 
 process mappingSamtools {
     publishDir "data/samtools"
     input:
-    path bowtie_file
+    path sam_file
     output:
-    path "${bowtie_file.stem}.sam"
+    path "${sam_file.stem}.sam"
     script:
     """
-    samtools sort -@ 4 "${bowtie_file.stem}.bam"
-    samtools index "${bowtie_file.stem}.bam"
+    samtools sort -@ 4 "${sam_file.stem}.bam"
+    samtools index "${sam_file.stem}.bam"
     """
 }
 
@@ -105,12 +108,25 @@ workflow {
         reads = readsDownload(sras)
     }
     else {
+        // pour debug mis avec un seul read
         reads = channel.fromPath("data/fastq/SRR10379721.fastq.gz")
         println "FASTQ files found: ${reads}"
     }
-    trimmed = trimmingReads(reads)
+
+    // pour travailler plus rapidement
+    if (params.trimming.toBoolean()) {
+        println "Trimming"
+        trimmed = trimmingReads(reads)
+    }
+    else {
+        // pour debug mis avec un seul read
+        trimmed = channel.fromPath("data/trimmed/SRR10379721.trimmed.fastq.gz")
+        println "Trimmed files found: ${reads}"
+    }
+    
     genome = genomeDownload(params.genome_url)
-    annotation = AnnotDownload(params.gff_url)
-    def file = file("data/reference.fasta")    
+    annotation = AnnotDownload(params.gff_url)    
     index = genomeIndex(genome)
+    mapping_input = index.toList().combine(trimmed)
+    mapped = mappingBowtie(mapping_input)
 }
