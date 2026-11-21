@@ -84,21 +84,6 @@ process mappingBowtie {
     """
 }
 
-process mappingSamtools {
-    publishDir "data/samtools"
-    input:
-    path sam_file
-    output:
-    path "${sam_file.stem}.sam"
-    script:
-    """
-    samtools sort -@ 4 "${sam_file.stem}.bam"
-    samtools index "${sam_file.stem}.bam"
-    """
-}
-
-
-
 workflow {
     sras = channel.fromPath(params.infosRead)
                   .splitCsv(header: true)
