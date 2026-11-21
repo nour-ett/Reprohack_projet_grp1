@@ -84,6 +84,20 @@ process mappingBowtie {
     """
 }
 
+process mappingSamtools {
+    publishDir "data/samtools"
+    input:
+    path sam_file
+    output:
+    path "*.sorted.bam"
+    path "*.sorted.bam.bai"
+    script:
+    """
+    samtools sort -@ 4 -o "${sam_file.baseName}.sorted.bam" "${sam_file}"
+    samtools index -@ 4 "${sam_file.baseName}.sorted.bam"
+    """
+}
+
 workflow {
     sras = channel.fromPath(params.infosRead)
                   .splitCsv(header: true)
@@ -114,4 +128,5 @@ workflow {
     index = genomeIndex(genome)
     mapping_input = index.toList().combine(trimmed)
     mapped = mappingBowtie(mapping_input)
+    sorted_bam = mappingSamtools(mapped)
 }
