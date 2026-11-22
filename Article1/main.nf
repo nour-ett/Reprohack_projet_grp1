@@ -98,6 +98,26 @@ process mappingSamtools {
     """
 }
 
+process readCounts {
+    publishDir "data/counts"
+    input:
+    tuple path(bam_file),path(gff_file)
+    output:
+    path "${bam_file.baseName}_counts.txt"
+    path "${bam_file.baseName}_counts.txt.summary"
+    script:
+    """
+    featureCounts \
+      -T 4 \
+      -t gene \
+      -g ID \
+      -s 1 \
+      -a ${gff_file} \
+      -o "${bam_file.baseName}_counts.txt" \
+      ${bam_file}
+    """
+}
+
 workflow {
     sras = channel.fromPath(params.infosRead)
                   .splitCsv(header: true)
@@ -129,4 +149,9 @@ workflow {
     mapping_input = index.toList().combine(trimmed)
     mapped = mappingBowtie(mapping_input)
     sorted_bam = mappingSamtools(mapped)
+    
+    // on recupere uniquement les fichiers bam de sorted_bam 
+    bam_files = sorted_bam[0] 
+    counts_input = bam_files.combine(annotation.collect())
+    counts = readCounts(counts_input)
 }
