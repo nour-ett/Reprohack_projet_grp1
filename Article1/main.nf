@@ -21,7 +21,7 @@ process readsDownload {
 }
 
 process trimmingReads {
-    publishDir "data/trimmed"
+    //publishDir "data/trimmed"
     input:
     path file_fastq
     output:
@@ -30,6 +30,7 @@ process trimmingReads {
     def srr = file_fastq.name.replaceFirst(/\.fastq\.gz$/, '')
     """
     cutadapt -q 20 -m 25 -o "${srr}.trimmed.fastq.gz" "${file_fastq}"
+    rm ${file_fastq} 
     """
 }
 
@@ -71,7 +72,7 @@ process genomeIndex {
 }
 
 process mappingBowtie {
-    publishDir "data/mapping"
+    //publishDir "data/mapping"
     input:
     tuple path(index_files), path(gz_trimmed)
     output:
@@ -81,11 +82,12 @@ process mappingBowtie {
     gunzip -c ${gz_trimmed} > trimmed_reads.fastq
     bowtie -p 4 -S genome_index trimmed_reads.fastq \
     > "${gz_trimmed.baseName}_mapped.sam"
+    rm ${gz_trimmed} 
     """
 }
 
 process mappingSamtools {
-    publishDir "data/samtools"
+    //publishDir "data/samtools"
     input:
     path sam_file
     output:
@@ -99,7 +101,7 @@ process mappingSamtools {
 }
 
 process readCounts {
-    publishDir "data/counts"
+    publishDir "data/counts", mode: 'copy'
     input:
     tuple path(bam_file),path(gff_file)
     output:
@@ -118,6 +120,8 @@ process readCounts {
     """
 }
 
+
+
 workflow {
     sras = channel.fromPath(params.infosRead)
                   .splitCsv(header: true)
@@ -128,7 +132,7 @@ workflow {
     }
     else {
         // pour debug mis avec un seul read
-        reads = channel.fromPath("data/fastq/SRR10379721.fastq.gz")
+        reads = channel.fromPath("data/fastq/*.fastq.gz")
         println "FASTQ files found: ${reads}"
     }
 
@@ -146,7 +150,15 @@ workflow {
     genome = genomeDownload(params.genome_url)
     annotation = AnnotDownload(params.gff_url)    
     index = genomeIndex(genome)
+    // 3 :
+    //mapping_input = index.index_files.combine(trimmed) // cause une rreur
     mapping_input = index.toList().combine(trimmed)
+
+    // debug
+    trimmed.view { "TRIMMED: $it" }
+    index.view { "INDEX: $it" }
+    mapping_input.view { "MAPPING INPUT: $it" }
+    
     mapped = mappingBowtie(mapping_input)
     sorted_bam = mappingSamtools(mapped)
     
