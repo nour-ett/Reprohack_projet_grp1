@@ -1,22 +1,49 @@
 // Paramètres par défaut (modifiables : nextflow run main.nf )
-params.genome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/dna/Mus_musculus.GRCm38.dna.toplevel.fa.gz"
 params.gff_url    = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
 params.infosRead    = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
 params.download = true
 params.adapters = "/usr/local/lib/trimmomatic/adapters/TruSeq3-PE.fa"   // à remplacer par le chemin complet dans l'image (voir plus bas)
+params.transcriptome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/cdna/Mus_musculus.GRCm38.cdna.all.fa.gz"
 
-
-process genomeDownload {
+process transcriptomeDownload {
     publishDir "data"
     input:
     val url
     output:
-    path "genome.fa.gz"
+    path "transcriptome.fa.gz"
     script:
     """
-    wget -q -O genome.fa.gz ${url}
+    wget -q -O transcriptome.fa.gz ${url}
     """
 }
+
+process salmonIndex {
+    publishDir "data"
+    input:
+    path transcriptome
+    output:
+    path "salmon_index"
+    script:
+    """
+    salmon index -t ${transcriptome} -i salmon_index -p ${task.cpus}
+    """
+}
+
+
+// params.genome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/dna/Mus_musculus.GRCm38.dna.toplevel.fa.gz"
+
+// process genomeDownload {
+//     publishDir "data"
+//     input:
+//     val url
+//     output:
+//     path "genome.fa.gz"
+//     script:
+//     """
+//     wget -q -O genome.fa.gz ${url}
+//     """
+// }
+
 
 process AnnotDownload {
     publishDir "data"
@@ -60,20 +87,21 @@ process trimmomatic {
     """
 }
 
+
+
+
 workflow {
     
     if (params.download.toBoolean()) {
-        genome     = genomeDownload(params.genome_url)
+        transcriptome     = transcriptomeDownload(params.transcriptome_url)
         annotation = AnnotDownload(params.gff_url)
         ids   = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.run }
         reads = readsDownload(ids)
     } else {
-        genome     = channel.fromPath("data/genome.fa.gz")
+        transcriptome     = channel.fromPath("data/transcriptome.fa.gz")
         annotation = channel.fromPath("data/annotation.gff3.gz")
         reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
     }
-    
-    // transcripts = gffread(genome, annotation)
-    // index       = salmonIndex(transcripts)
-    trimmed     = trimmomatic(reads)
+    index       = salmonIndex(transcriptome)
+    // trimmed     = trimmomatic(reads)
 }
