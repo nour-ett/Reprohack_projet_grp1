@@ -1,7 +1,7 @@
 // Paramètres par défaut (modifiables : nextflow run main.nf )
 params.gff_url    = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
 params.infosRead    = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
-params.download = true
+params.download = false
 params.adapters = "/usr/local/lib/trimmomatic/adapters/TruSeq3-PE.fa"   // à remplacer par le chemin complet dans l'image (voir plus bas)
 params.transcriptome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/cdna/Mus_musculus.GRCm38.cdna.all.fa.gz"
 
@@ -89,6 +89,22 @@ process trimmomatic {
 
 
 
+process salmonQuant {
+    publishDir "results/salmon", mode: 'copy'
+    input:
+    path index
+    tuple val(srr), path(r1), path(r2)
+    output:
+    tuple val(srr), path("${srr}_quant")
+    script:
+    """
+    salmon quant -i ${index} -l A \
+        -1 ${r1} -2 ${r2} \
+        --validateMappings -p ${task.cpus} \
+        -o ${srr}_quant
+    """
+}
+
 
 workflow {
     
@@ -104,4 +120,6 @@ workflow {
     }
     index       = salmonIndex(transcriptome)
     // trimmed     = trimmomatic(reads)
+    salmon_quant = salmonQuant(index.first, reads)
+
 }
