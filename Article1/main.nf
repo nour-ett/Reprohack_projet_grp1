@@ -2,6 +2,7 @@
 params.genome_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=CP000253.1&rettype=fasta"
 params.gff_url    = "https://www.ncbi.nlm.nih.gov/sviewer/viewer.cgi?db=nuccore&report=gff3&id=CP000253.1"
 params.infosRead = "infosRead.csv" //https://www.ncbi.nlm.nih.gov/Traces/study/?acc=PRJNA586837&o=acc_s%3Aa
+params.metadata = "metadata.csv"
 params.download = true
 params.trimming = true
 
@@ -105,8 +106,8 @@ process readCounts {
     input:
     tuple path(bam_file),path(gff_file)
     output:
-    path "${bam_file.baseName}_counts.txt"
-    path "${bam_file.baseName}_counts.txt.summary"
+    tuple path("${bam_file.baseName}_counts.txt"),
+    path("${bam_file.baseName}_counts.txt.summary"), emit: count_files
     script:
     """
     featureCounts \
@@ -120,7 +121,35 @@ process readCounts {
     """
 }
 
+process mergingCounts {
+    publishDir "results/counts", mode: 'copy'
+    input:
+    path(count_files)
+    path(merge_script)
+    output:
+    path "counts_matrix.tsv", emit: matrix
+    script:
+    """
+    Rscript ${merge_script} ${count_files.join(' ')}
+    """
+}
 
+process diffExpression {
+    publishDir "results/deseq2", mode: 'copy'
+    input:
+    path(count_matrix)
+    path(metadata)
+    path(deseq_script)
+    output:
+    path "deseq2_results.csv"
+    path "normalized_counts.csv"
+    path "vst_counts.csv"
+    path "pca.pdf"
+    script:
+    """
+    Rscript ${deseq_script} ${metadata}
+    """
+}
 
 workflow {
     sras = channel.fromPath(params.infosRead)
@@ -143,7 +172,7 @@ workflow {
     }
     else {
         // pour debug mis avec un seul read
-        trimmed = channel.fromPath("data/trimmed/SRR10379721.trimmed.fastq.gz")
+        trimmed = channel.fromPath("data/trimmed/*.trimmed.fastq.gz")
         println "Trimmed files found: ${reads}"
     }
     
@@ -164,6 +193,23 @@ workflow {
     
     // on recupere uniquement les fichiers bam de sorted_bam 
     bam_files = sorted_bam[0] 
-    counts_input = bam_files.combine(annotation.collect())
+    counts_input = bam_files.combine(annotation)
     counts = readCounts(counts_input)
+
+    // recuperation de tous les fichiers de countage
+    count_files = counts.count_files
+                .map { count, summary -> count }
+                .collect()
+
+    // Load R scripts et metadata
+    merge_script = channel.fromPath("scripts/merge_all_counts.R")
+    deseq_script = channel.fromPath("scripts/deseq2.R")
+    metadata = channel.fromPath(params.metadata)
+
+    // On merge all the count files
+    merged_counts = mergingCounts(count_files,merge_script)
+
+    deseq_res = diffExpression(merged_counts, metadata, deseq_script)
+
+
 }
