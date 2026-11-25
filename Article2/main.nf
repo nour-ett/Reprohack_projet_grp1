@@ -1,12 +1,11 @@
 // Paramètres par défaut (modifiables : nextflow run main.nf )
 params.gff_url    = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
 params.infosRead    = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
-params.download = false
-params.adapters = "/usr/local/lib/trimmomatic/adapters/TruSeq3-PE.fa"   // à remplacer par le chemin complet dans l'image (voir plus bas)
+params.download = true
 params.transcriptome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/cdna/Mus_musculus.GRCm38.cdna.all.fa.gz"
 
 process transcriptomeDownload {
-    publishDir "data"
+    publishDir "data", mode: 'copy'
     input:
     val url
     output:
@@ -18,7 +17,7 @@ process transcriptomeDownload {
 }
 
 process salmonIndex {
-    publishDir "data"
+    publishDir "data", mode: 'copy'
     input:
     path transcriptome
     output:
@@ -30,7 +29,7 @@ process salmonIndex {
 }
 
 process AnnotDownload {
-    publishDir "data"
+    publishDir "data", mode: 'copy'
     input:
     val url
     output:
@@ -42,7 +41,7 @@ process AnnotDownload {
 }
 
 process readsDownload {
-    publishDir "data/fastq"
+    publishDir "data/fastq", mode: 'copy'
     input:
     val srr
     output:
@@ -99,9 +98,8 @@ workflow {
         annotation = channel.fromPath("data/annotation.gff3.gz")
         reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
     }
-    //index       = salmonIndex(transcriptome)
-    // trimmed     = trimmomatic(reads)
-    //salmon_quant = salmonQuant(index.first(), reads)
+    index       = salmonIndex(transcriptome)
+    salmon_quant = salmonQuant(index.first(), reads)
     quant_dirs   = salmon_quant.map { srr, dir -> dir }.collect()
     deseq2(quant_dirs, file(params.infosRead), file("${projectDir}/deseq2_analysis.R"))
 
