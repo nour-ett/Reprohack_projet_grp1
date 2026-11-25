@@ -29,22 +29,6 @@ process salmonIndex {
     """
 }
 
-
-// params.genome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/dna/Mus_musculus.GRCm38.dna.toplevel.fa.gz"
-
-// process genomeDownload {
-//     publishDir "data"
-//     input:
-//     val url
-//     output:
-//     path "genome.fa.gz"
-//     script:
-//     """
-//     wget -q -O genome.fa.gz ${url}
-//     """
-// }
-
-
 process AnnotDownload {
     publishDir "data"
     input:
@@ -72,23 +56,6 @@ process readsDownload {
     """
 }
 
-process trimmomatic {
-    input:
-    tuple val(srr), path(r1), path(r2)
-    output:
-    tuple val(srr), path("${srr}_1P.fastq.gz"), path("${srr}_2P.fastq.gz")
-    script:
-    """
-    trimmomatic PE -threads ${task.cpus} ${r1} ${r2} \
-        ${srr}_1P.fastq.gz ${srr}_1U.fastq.gz \
-        ${srr}_2P.fastq.gz ${srr}_2U.fastq.gz \
-        ILLUMINACLIP:${params.adapters}:2:30:10 \
-        LEADING:25 TRAILING:25 MINLEN:50
-    """
-}
-
-
-
 process salmonQuant {
     publishDir "results/salmon", mode: 'copy'
     input:
@@ -105,6 +72,20 @@ process salmonQuant {
     """
 }
 
+process deseq2 {
+    publishDir "results/deseq2", mode: 'copy'
+    input:
+    path quant_dirs, stageAs: 'results/salmon/*'
+    path infos, stageAs: 'infosRead.csv'
+    path rscript
+    output:
+    path "deseq2_results"
+    script:
+    """
+    Rscript ${rscript}
+    """
+}
+
 
 workflow {
     
@@ -118,8 +99,10 @@ workflow {
         annotation = channel.fromPath("data/annotation.gff3.gz")
         reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
     }
-    index       = salmonIndex(transcriptome)
+    //index       = salmonIndex(transcriptome)
     // trimmed     = trimmomatic(reads)
-    salmon_quant = salmonQuant(index.first, reads)
+    //salmon_quant = salmonQuant(index.first(), reads)
+    quant_dirs   = salmon_quant.map { srr, dir -> dir }.collect()
+    deseq2(quant_dirs, file(params.infosRead), file("${projectDir}/deseq2_analysis.R"))
 
 }
