@@ -3,8 +3,10 @@ params.genome_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?d
 params.gff_url    = "https://www.ncbi.nlm.nih.gov/sviewer/viewer.cgi?db=nuccore&report=gff3&id=CP000253.1"
 params.infosRead = "infosRead.csv" //https://www.ncbi.nlm.nih.gov/Traces/study/?acc=PRJNA586837&o=acc_s%3Aa
 params.metadata = "metadata.csv"
+params.deseq_results = "results/deseq2/deseq2_results.csv"
 params.download = true
 params.trimming = true
+params.plot_only = false
 
 process readsDownload {
     publishDir "data/fastq"
@@ -151,7 +153,40 @@ process diffExpression {
     """
 }
 
+
+process plotDeseq2 {
+    publishDir "results/plots", mode: 'copy'
+    input:
+    path deseq_results
+    path plot_script
+    output:
+    path "*.pdf"
+    path "*.png"
+    script:
+    """
+    Rscript ${plot_script} ${deseq_results}
+    """
+}
+
+
 workflow {
+    if (params.plot_only.toBoolean()) {
+        println "== Juste plotting =="
+
+        // Existing DESeq2 results
+        deseq_results = channel.fromPath(
+            params.deseq_results,
+            checkIfExists: true
+        )
+
+        plot_script = channel.fromPath(
+            "scripts/plots.R",
+            checkIfExists: true
+        )
+        // Generate plots
+        plots = plotDeseq2(deseq_results, plot_script)
+    }
+    else{
     sras = channel.fromPath(params.infosRead)
                   .splitCsv(header: true)
                   .map { row -> row.Run }
@@ -210,6 +245,7 @@ workflow {
     merged_counts = mergingCounts(count_files,merge_script)
 
     deseq_res = diffExpression(merged_counts, metadata, deseq_script)
+    }
 
 
 }
