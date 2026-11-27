@@ -3,8 +3,8 @@ library(VennDiagram)
 
 # Param 
 
-fichier_acute = "deseq2_E/deseq2_results/res_11dpi.csv"   
-fichier_chronic = "deseq2_E/deseq2_results/res_33dpi.csv"   
+fichier_acute = "deseq2_results/res_11dpi.csv"   
+fichier_chronic = "deseq2_results/res_33dpi.csv"   
 seuil_padj = 0.05 # pvalue ajustée 
 seuil_lfc = 1.5   
 

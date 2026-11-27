@@ -1,12 +1,8 @@
 // Paramètres par défaut (modifiables : nextflow run main.nf --param valeur)
 params.gff_url           = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
-params.genome_url        = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/dna/Mus_musculus.GRCm38.dna.primary_assembly.fa.gz"
 params.transcriptome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/cdna/Mus_musculus.GRCm38.cdna.all.fa.gz"
 params.infosRead         = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
 params.download          = true
-params.validate          = true               // --validateMappings dans salmon quant
-params.salmon_extra      = ""                 // options salmon supplémentaires (benchmark)
-params.genome_only       = false              // true : construit seulement data/transcriptome_gffread.fa (benchmark)
 
 process transcriptomeDownload {
     publishDir "data", mode: 'copy'
@@ -59,6 +55,18 @@ process readsDownload {
     """
 }
 
+process salmonIndex {
+    publishDir "data"
+    input:
+    path transcriptome
+    output:
+    path "salmon_index"
+    script:
+    """
+    salmon index -t ${transcriptome} -i salmon_index -p ${task.cpus}
+    """
+}
+
 process salmonQuant {
     publishDir "results/salmon", mode: 'copy'
     input:
@@ -70,8 +78,7 @@ process salmonQuant {
     """
     salmon quant -i ${index} -l A \
         -1 ${r1} -2 ${r2} \
-        ${params.validate.toString().toBoolean() ? '--validateMappings' : ''} ${params.salmon_extra} \
-        -p ${task.cpus} \
+        --validateMappings -p ${task.cpus} \
         -o ${srr}_quant
     """
 }
