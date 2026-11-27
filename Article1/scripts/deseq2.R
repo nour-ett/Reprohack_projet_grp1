@@ -97,3 +97,14 @@ print(
 dev.off()
 
 cat("DESeq2 analysis completed successfully\n")
+
+pdf("MA_plot_all_db.pdf",
+    width = 8,
+    height = 6)
+
+plotMA(res,
+       alpha = 0.05,
+       ylim = c(-10, 10),
+       main = "MA Plot - DESeq2")
+
+dev.off()

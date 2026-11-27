@@ -157,19 +157,26 @@ process diffExpression {
 process plotDeseq2 {
     publishDir "results/plots", mode: 'copy'
     input:
-    path deseq_results
-    path plot_script
+    path(plot_script)
+    path deseq2_csv
+    path annotation_xlsx
     output:
-    path "*.pdf"
-    path "*.png"
+    path "DESeq2_MA_plot.pdf"
+    path "MAplot_translation_genes.png"
+    path "DESeq2_with_pan_gene_symbols.csv"
+    path "S_aureus_NCTC8325_translation_genes.csv"
+
     script:
     """
-    Rscript ${plot_script} ${deseq_results}
+    Rscript ${plot_script} ${deseq2_csv} ${annotation_xlsx}
     """
 }
 
 
 workflow {
+
+    annotation_ch = Channel.fromPath("${projectDir}/GeneSpecificInformation_NCTC8325.xlsx", checkIfExists: true)
+
     if (params.plot_only.toBoolean()) {
         println "== Juste plotting =="
 
@@ -183,8 +190,10 @@ workflow {
             "scripts/plots.R",
             checkIfExists: true
         )
+
+        deseq_script = channel.fromPath("scripts/plots.R")
         // Generate plots
-        plots = plotDeseq2(deseq_results, plot_script)
+        plots = plotDeseq2(deseq_script, deseq_results, annotation_ch)
     }
     else{
     sras = channel.fromPath(params.infosRead)
