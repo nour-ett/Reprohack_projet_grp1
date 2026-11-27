@@ -3,8 +3,39 @@ library(readr)
 # --------------------------------------------------------------------------------------
 # Comparaison des DEG identifiés dans l'article et dans notre analyse
 # --------------------------------------------------------------------------------------
-res_article <- read.delim("res_deseq_article.txt", header = TRUE)
-res_nous <- read_csv("DESeq2_with_pan_gene_symbols.csv", show_col_types = FALSE)
+
+# -------------
+# input files
+# -------------
+args <- commandArgs(trailingOnly = TRUE)
+
+if (length(args) != 2) {
+    stop("Usage: Rscript comparaison.R <our_DESeq2_results.csv> <article_results.xls>")
+}
+
+deseq2_nous_file <- args[1]
+deseq2_article_file <- args[2]
+
+if (!file.exists(deseq2_nous_file)) {
+    stop("Our DESeq2 results file does not exist: ", deseq2_nous_file)
+}
+
+if (!file.exists(deseq2_article_file)) {
+    stop("Article results file does not exist: ", deseq2_article_file)
+}
+
+res_article <- read.delim(
+    deseq2_article_file,
+    header = TRUE,
+    stringsAsFactors = FALSE
+)
+
+res_nous <- read_csv(
+    deseq2_nous_file,
+    show_col_types = FALSE
+)
+
+# -------------------------------------------------
 
 DEGs_article <- res_article[!is.na(res_article$padj) & res_article$padj < 0.05, ]
 DEGs_nous <- res_nous[!is.na(res_nous$padj) & res_nous$padj < 0.05, ]
