@@ -1,8 +1,12 @@
-// Paramètres par défaut (modifiables : nextflow run main.nf )
-params.gff_url    = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
-params.infosRead    = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
-params.download = true
+// Paramètres par défaut (modifiables : nextflow run main.nf --param valeur)
+params.gff_url           = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
+params.genome_url        = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/dna/Mus_musculus.GRCm38.dna.primary_assembly.fa.gz"
 params.transcriptome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/cdna/Mus_musculus.GRCm38.cdna.all.fa.gz"
+params.infosRead         = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
+params.download          = true
+params.validate          = true               // --validateMappings dans salmon quant
+params.salmon_extra      = ""                 // options salmon supplémentaires (benchmark)
+params.genome_only       = false              // true : construit seulement data/transcriptome_gffread.fa (benchmark)
 
 process transcriptomeDownload {
     publishDir "data", mode: 'copy'
@@ -16,15 +20,15 @@ process transcriptomeDownload {
     """
 }
 
-process salmonIndex {
+process genomeDownload {
     publishDir "data", mode: 'copy'
     input:
-    path transcriptome
+    val url
     output:
-    path "salmon_index"
+    path "genome.fa.gz"
     script:
     """
-    salmon index -t ${transcriptome} -i salmon_index -p ${task.cpus}
+    wget -q -O genome.fa.gz ${url}
     """
 }
 
@@ -66,7 +70,8 @@ process salmonQuant {
     """
     salmon quant -i ${index} -l A \
         -1 ${r1} -2 ${r2} \
-        --validateMappings -p ${task.cpus} \
+        ${params.validate.toString().toBoolean() ? '--validateMappings' : ''} ${params.salmon_extra} \
+        -p ${task.cpus} \
         -o ${srr}_quant
     """
 }
@@ -85,6 +90,20 @@ process deseq2 {
     """
 }
 
+process venn {
+    publishDir "results/venn", mode: 'copy'
+    input:
+    path deseq_dir, stageAs: 'deseq2_results'
+    path rscript
+    output:
+    path "venn_acute_chronic.png"
+    path "deseq2_merged.csv"
+    script:
+    """
+    cp deseq2_results/res_11dpi.csv deseq2_results/res_33dpi.csv .
+    Rscript ${rscript}
+    """
+}
 
 workflow {
     
@@ -98,9 +117,10 @@ workflow {
         annotation = channel.fromPath("data/annotation.gff3.gz")
         reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
     }
-    index       = salmonIndex(transcriptome)
+    index = salmonIndex(transcriptome)
     salmon_quant = salmonQuant(index.first(), reads)
-    quant_dirs   = salmon_quant.map { srr, dir -> dir }.collect()
-    deseq2(quant_dirs, file(params.infosRead), file("${projectDir}/deseq2_analysis.R"))
+    quant_dirs = salmon_quant.map { srr, dir -> dir }.collect()
+    deseq2_out = deseq2(quant_dirs, file(params.infosRead), file("${projectDir}/deseq2_analysis.R"))
+    venn(deseq2_out, file("${projectDir}/vendiagram.R"))
 
 }
