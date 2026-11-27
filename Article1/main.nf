@@ -161,10 +161,10 @@ process plotDeseq2 {
     path deseq2_csv
     path annotation_xlsx
     output:
-    path "DESeq2_MA_plot.pdf"
-    path "MAplot_translation_genes.png"
-    path "DESeq2_with_pan_gene_symbols.csv"
-    path "S_aureus_NCTC8325_translation_genes.csv"
+    path "deseq2_results.csv", emit: deseq2_csv
+    path "normalized_counts.csv", emit: normalized_counts
+    path "vst_counts.csv", emit: vst_counts
+    path "pca.pdf", emit: pca
 
     script:
     """
@@ -176,7 +176,11 @@ process plotDeseq2 {
 workflow {
 
     annotation_ch = Channel.fromPath("${projectDir}/GeneSpecificInformation_NCTC8325.xlsx", checkIfExists: true)
-
+    plot_script = channel.fromPath(
+            "scripts/plots.R",
+            checkIfExists: true
+        )
+    deseq_script = channel.fromPath("scripts/plots.R")
     if (params.plot_only.toBoolean()) {
         println "== Juste plotting =="
 
@@ -185,13 +189,6 @@ workflow {
             params.deseq_results,
             checkIfExists: true
         )
-
-        plot_script = channel.fromPath(
-            "scripts/plots.R",
-            checkIfExists: true
-        )
-
-        deseq_script = channel.fromPath("scripts/plots.R")
         // Generate plots
         plots = plotDeseq2(deseq_script, deseq_results, annotation_ch)
     }
@@ -254,6 +251,8 @@ workflow {
     merged_counts = mergingCounts(count_files,merge_script)
 
     deseq_res = diffExpression(merged_counts, metadata, deseq_script)
+
+    plots = plotDeseq2(deseq_script, deseq_res.deseq2_csv, annotation_ch)
     }
 
 
