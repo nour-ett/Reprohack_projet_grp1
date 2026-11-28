@@ -394,6 +394,23 @@ cat(
   "\n"
 )
 
+# ===================================== Second option pour get translation genes KEGG =================================================
+
+module_text <- paste(
+  readLines("https://rest.kegg.jp/get/M00165"),
+  collapse = "\n"
+)
+module_kos = unique(regmatches(module_text, gregexpr("K[0-9]{5}", module_text))[[1]])
+
+# Map KOs to Sao genes
+gene_ko = read.delim("https://rest.kegg.jp/link/ko/sao", header = FALSE)
+colnames(gene_ko) = c("gene_id", "KO")
+
+# Keep only genes associated with KOs in M00165
+module_genes = gene_ko %>% filter(KO %in% module_kos)
+module_gene_ids = unique(module_genes$gene_id)
+
+
 # Combine all translation-related genes
 # ==========================================================
 
@@ -402,7 +419,8 @@ all_genes <- unique(
     ribosome_genes,
     aa_trna_genes,
     factor_genes,
-    trna_biogenesis_genes
+    trna_biogenesis_genes,
+    module_genes
   )
 )
 
