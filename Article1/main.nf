@@ -32,7 +32,7 @@ process trimmingReads {
     script:
     def srr = file_fastq.name.replaceFirst(/\.fastq\.gz$/, '')
     """
-    cutadapt -q 20 -m 25 -o "${srr}.trimmed.fastq.gz" "${file_fastq}"
+    cutadapt -a AGATCGGAAGAGC -q 20 -m 25 -o "${srr}.trimmed.fastq.gz" "${file_fastq}"
     rm ${file_fastq} 
     """
 }
