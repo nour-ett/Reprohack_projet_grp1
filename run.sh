@@ -60,9 +60,13 @@ cd Reprohack_projet_grp1
 #apptainer build Containers/samtools_Docker/samtools_1.21.img docker-daemon://samtools:1.21
 #apptainer push Containers/samtools_Docker/samtools_1.21.img oras://ghcr.io/${GITHUB_REPOSITORY}/samtools:1.21
 
-docker build -t r:3.4.3 Containers/Venndiagram/
-apptainer build Containers/Venndiagram/r_3.4.3.img docker-daemon://r:3.4.3
-apptainer push Containers/Venndiagram/r_3.4.3.img oras://ghcr.io/${GITHUB_REPOSITORY}/r:3.4.3
+#docker build -t r:3.4.3 Containers/Venndiagram/
+#apptainer build Containers/Venndiagram/r_3.4.3.img docker-daemon://r:3.4.3
+#apptainer push Containers/Venndiagram/r_3.4.3.img oras://ghcr.io/${GITHUB_REPOSITORY}/r:3.4.3
+
+docker build -t r_4.4.2:4.4.2 Containers/Plot_docker/
+apptainer build Containers/Plot_docker/r_4.4.2.img docker-daemon://r_4.4.2:4.4.2
+apptainer push Containers/Plot_docker/r_4.4.2.img oras://ghcr.io/${GITHUB_REPOSITORY}/r_4.4.2:4.4.2
 
 # Lancement des pipelines
 # ATTENTION : Pour tester les deux pipelines sont param sur un seul READ
