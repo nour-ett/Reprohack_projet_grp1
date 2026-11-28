@@ -187,6 +187,22 @@ process comparaisonArticle {
 }
 
 
+
+workflow MAPPING {
+    take:
+    trimmed
+    genome_url
+    main:
+    genome = genomeDownload(genome_url)
+    index = genomeIndex(genome)
+    mapping_input = index.toList().combine(trimmed)
+    mapped = mappingBowtie(mapping_input)
+    sorted_bam = mappingSamtools(mapped)
+    emit:
+    bam_files = sorted_bam[0] // on recupere uniquement les fichiers bam de sorted_bam 
+}
+
+
 workflow {
 
     annotation_ch = Channel.fromPath("${projectDir}/GeneSpecificInformation_NCTC8325.xlsx", checkIfExists: true)
@@ -235,23 +251,11 @@ workflow {
         println "Trimmed files found: ${reads}"
     }
     
-    genome = genomeDownload(params.genome_url)
-    annotation = AnnotDownload(params.gff_url)    
-    index = genomeIndex(genome)
-    // 3 :
-    //mapping_input = index.index_files.combine(trimmed) // cause une rreur
-    mapping_input = index.toList().combine(trimmed)
+    annotation = AnnotDownload(params.gff_url)
 
-    // debug
-    trimmed.view { "TRIMMED: $it" }
-    index.view { "INDEX: $it" }
-    mapping_input.view { "MAPPING INPUT: $it" }
-    
-    mapped = mappingBowtie(mapping_input)
-    sorted_bam = mappingSamtools(mapped)
-    
-    // on recupere uniquement les fichiers bam de sorted_bam 
-    bam_files = sorted_bam[0] 
+    mapping_results = MAPPING(trimmed, params.genome_url) // call to sous wf
+    bam_files = mapping_results.bam_files
+   
     counts_input = bam_files.combine(annotation)
     counts = readCounts(counts_input)
 
