@@ -143,10 +143,10 @@ process diffExpression {
     path(metadata)
     path(deseq_script)
     output:
-    path "deseq2_results.csv"
-    path "normalized_counts.csv"
-    path "vst_counts.csv"
-    path "pca.pdf"
+    path "deseq2_results.csv", emit: deseq2_csv
+    path "normalized_counts.csv", emit: normalized
+    path "vst_counts.csv", emit: vst
+    path "pca.pdf", emit: pca
     script:
     """
     Rscript ${deseq_script} ${metadata}
@@ -161,14 +161,28 @@ process plotDeseq2 {
     path deseq2_csv
     path annotation_xlsx
     output:
-    path "deseq2_results.csv", emit: deseq2_csv
-    path "normalized_counts.csv", emit: normalized_counts
-    path "vst_counts.csv", emit: vst_counts
-    path "pca.pdf", emit: pca
-
+    path "DESeq2_MA_plot.pdf",                      emit: ma_plot_pdf
+    path "MAplot_translation_genes.png",            emit: ma_translation_png
+    path "DESeq2_with_pan_gene_symbols.csv",        emit: annotated
+    path "S_aureus_NCTC8325_translation_genes.csv", emit: translation_genes
     script:
     """
     Rscript ${plot_script} ${deseq2_csv} ${annotation_xlsx}
+    """
+}
+
+process comparaisonArticle {
+    publishDir "results/comparaison", mode: 'copy'
+    input:
+    path(comparaison_script)
+    path deseq2_nous
+    path deseq2_article
+    output:
+    path "comparaison_DEGs.txt"
+
+    script:
+    """
+    Rscript ${comparaison_script} ${deseq2_nous} ${deseq2_article}
     """
 }
 
@@ -181,6 +195,9 @@ workflow {
             checkIfExists: true
         )
     deseq_script = channel.fromPath("scripts/plots.R")
+    comparaison_script = channel.fromPath("scripts/comparaison.R", checkIfExists: true)
+    res_article = channel.fromPath("data/result_deseq_article.xls", checkIfExists: true)
+
     if (params.plot_only.toBoolean()) {
         println "== Juste plotting =="
 
@@ -191,6 +208,7 @@ workflow {
         )
         // Generate plots
         plots = plotDeseq2(deseq_script, deseq_results, annotation_ch)
+        comparaison = comparaisonArticle(comparaison_script, plots.annotated, res_article)
     }
     else{
     sras = channel.fromPath(params.infosRead)
@@ -252,7 +270,8 @@ workflow {
 
     deseq_res = diffExpression(merged_counts, metadata, deseq_script)
 
-    plots = plotDeseq2(deseq_script, deseq_res.deseq2_csv, annotation_ch)
+    plots = plotDeseq2(plot_script, deseq_res.deseq2_csv, annotation_ch)
+    comparaison = comparaisonArticle(comparaison_script, plots.annotated, res_article)
     }
 
 
