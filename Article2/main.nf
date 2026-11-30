@@ -2,6 +2,10 @@
 params.gff_url           = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
 params.transcriptome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/cdna/Mus_musculus.GRCm38.cdna.all.fa.gz"
 params.infosRead         = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
+
+// Pour pouvoir utiliser le genome Decoy
+params.genome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/dna/Mus_musculus.GRCm38.dna.primary_assembly.fa.gz"
+params.decoy      = false   // nextflow run main.nf --decoy true pour activer
 params.download          = true
 
 process transcriptomeDownload {
@@ -67,6 +71,21 @@ process salmonIndex {
     """
 }
 
+process salmonIndexDecoy {
+    publishDir "data"
+    input:
+    path transcriptome
+    path genome
+    output:
+    path "salmon_index"
+    script:
+    """
+    zcat ${genome} | grep '^>' | cut -d ' ' -f 1 | sed 's/^>//' > decoys.txt
+    cat ${transcriptome} ${genome} > gentrome.fa.gz
+    salmon index -t gentrome.fa.gz -d decoys.txt -i salmon_index -p ${task.cpus}
+    """
+}
+
 process salmonQuant {
     publishDir "results/salmon", mode: 'copy'
     input:
@@ -124,10 +143,19 @@ workflow {
         annotation = channel.fromPath("data/annotation.gff3.gz")
         reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
     }
-    index = salmonIndex(transcriptome)
+
+    if (params.decoy.toBoolean()) {
+        genome = params.download.toBoolean() ? genomeDownload(params.genome_url) : channel.fromPath("data/genome.fa.gz")
+        index  = salmonIndexDecoy(transcriptome, genome)
+    } else {
+        index  = salmonIndex(transcriptome)
+    }
     salmon_quant = salmonQuant(index.first(), reads)
     quant_dirs = salmon_quant.map { srr, dir -> dir }.collect()
     deseq2_out = deseq2(quant_dirs, file(params.infosRead), file("${projectDir}/deseq2_analysis.R"))
     venn(deseq2_out, file("${projectDir}/vendiagram.R"))
 
 }
+
+
+
