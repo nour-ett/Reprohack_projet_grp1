@@ -1,15 +1,19 @@
 # But : Avec Deseq2, déterminer les DEG
 library(DESeq2)
 
+args = commandArgs(trailingOnly = TRUE)
+seuil_min = as.numeric(args[3])
+
+
 # Recuperation table de cptage et metadata
 counts <- read.delim(
-  "counts_matrix.tsv",
+  commandArgs(trailingOnly = TRUE)[1],
   row.names = 1,
   check.names = FALSE
 )
 
 metadata <- read.csv(
-  commandArgs(trailingOnly = TRUE)[1],
+  commandArgs(trailingOnly = TRUE)[2],
   row.names = 1,
   check.names = FALSE
 )
@@ -48,7 +52,11 @@ dds <- DESeqDataSetFromMatrix(
 )
 
 # Filtrage des genes avec peu de counts
-dds <- dds[rowSums(counts(dds)) >= 10, ]
+if (seuil_min > 0) {
+  gene_counts <- rowSums(counts(dds), na.rm = TRUE)
+  keep <- !is.na(gene_counts) & gene_counts >= seuil_min
+  dds <- dds[keep, ]
+}
 
 # Analysis expression !=
 dds <- DESeq(dds)
@@ -77,7 +85,15 @@ write.csv(
 )
 
 # Variance stabilizing transformation
+if (nrow(dds) < 1000) {
+  message("Nbr de genes trop petit : varianceStabilizingTransformation")
+  vsd = varianceStabilizingTransformation(dds, blind = FALSE)
+} else {
 vsd = vst(dds, blind = FALSE)
+}
+
+
+
 
 write.csv(
   assay(vsd),
