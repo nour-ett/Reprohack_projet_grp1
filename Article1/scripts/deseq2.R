@@ -82,30 +82,11 @@ write.csv(assay(vsd), file = "vst_counts.csv")
 # PCA plot
 pdf("pca.pdf")
 
-# Calcul dPCA
-pcaData = plotPCA(vsd, intgroup = "condition", returnData = TRUE)
-
-# Pourcentage de var expliquée
-percentVar = round(100 * attr(pcaData, "percentVar"))
-
-p = ggplot(
-  pcaData,
-  aes(
-    x = PC1,
-    y = PC2,
-    color = condition
+print(
+  plotPCA(
+    vsd,
+    intgroup = "condition"
   )
-) +
-  geom_point(size = 4) +
-  xlab(paste0("PC1: ", percentVar[1], "% variance")) +
-  ylab(paste0("PC2: ", percentVar[2], "% variance")) +
-  theme_classic(base_size = 14) +
-  labs(
-    title = "PCA",
-    color = "Condition"
-  )
+)
 
-print(p)
-
-# Fermeture fichier
 dev.off()
