@@ -4,19 +4,19 @@ params.feature_type  = "gene"   // gene, exon ou CDS
 params.min_count     = 1        // pas de filtre, 10, 20
 params.benchmark_id  = "base"   // id de la configuration
 
-// Paramètres par défaut (modifiables : nextflow run main.nf --samples autre.csv)
+// Paramètres par défaut
 params.genome_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=CP000253.1&rettype=fasta"
 params.gff_url    = "https://www.ncbi.nlm.nih.gov/sviewer/viewer.cgi?db=nuccore&report=gff3&id=CP000253.1"
 params.infosRead = "infosRead.csv" //https://www.ncbi.nlm.nih.gov/Traces/study/?acc=PRJNA586837&o=acc_s%3Aa
 params.metadata = "metadata.csv"
+params.path_reads = "data/fastq/"
 params.deseq_results = "results/${params.benchmark_id}/deseq2/deseq2_results.csv"
 params.download = true
-params.trimming = true
-params.plot_only = false
 
 
 
 process readsDownload {
+    // Télécharge les reads, de la façon la plus optimisée possible
     publishDir "data/fastq", mode: 'copy'
     input:
     val srr
@@ -32,13 +32,14 @@ process readsDownload {
 }
 
 process trimmingReads {
-    //publishDir "data/trimmed"
+    // Réalise le trimming sur les reads, selon différentes options que l'utilisateur entre en paramètres 
     input:
     path file_fastq
     output:
-    path "*.trimmed.fastq.gz" // {srr}.trimmed.gz
+    path("*.trimmed.fastq.gz" , emit: trimmed_files) 
     script:
     def srr = file_fastq.name.replaceFirst(/\.fastq\.gz$/, '')
+    // Gestion des possibles valeurs du paramètre adapter
     def adapter_opt = params.adapter ? "-a ${params.adapter}" : ""
     """
     cutadapt -q 20 -m 25 ${adapter_opt} -o "${srr}.trimmed.fastq.gz" "${file_fastq}"
@@ -48,6 +49,7 @@ process trimmingReads {
 
 
 process genomeDownload {
+    // Download le génôme
     publishDir "data"
     input:
     val url
@@ -60,6 +62,7 @@ process genomeDownload {
 }
 
 process AnnotDownload {
+    // Download l'Annotation
     publishDir "data"
     input:
     val url
@@ -72,6 +75,7 @@ process AnnotDownload {
 }
 
 process genomeIndex {
+    // Créer l'index du génôme
     publishDir "data"
     input:
     path file
@@ -83,23 +87,25 @@ process genomeIndex {
     """
 }
 
+
+
 process mappingBowtie {
-    //publishDir "data/mapping"
+    // Effectue la première partie du processus de Mapping
     input:
-    tuple path(index_files), path(gz_trimmed)
+    path index_files
+    path trimmed
     output:
-    path "${gz_trimmed.baseName}_mapped.sam"
+    path "${trimmed.baseName}_mapped.sam"
     script:
     """
-    gunzip -c ${gz_trimmed} > trimmed_reads.fastq
+    gunzip -c ${trimmed} > trimmed_reads.fastq
     bowtie -p ${task.cpus} -S genome_index trimmed_reads.fastq \
-    > "${gz_trimmed.baseName}_mapped.sam"
-    rm ${gz_trimmed} 
+        > "${trimmed.baseName}_mapped.sam"
     """
 }
 
 process mappingSamtools {
-    //publishDir "data/samtools"
+    // Effectue la seconde partie du mapping
     input:
     path sam_file
     output:
@@ -113,7 +119,7 @@ process mappingSamtools {
 }
 
 process readCounts {
-    //publishDir "data/${params.benchmark_id}/counts", mode: 'copy'
+    // Effectue le comptage, selon différentes options données par l'utilisateur en paramètres
     input:
     tuple path(bam_file),path(gff_file)
     output:
@@ -133,6 +139,7 @@ process readCounts {
 }
 
 process mergingCounts {
+    // Merge l'ensemble des comptages ensembles
     publishDir "results/${params.benchmark_id}/counts", mode: 'copy'
     input:
     path(count_files)
@@ -146,6 +153,7 @@ process mergingCounts {
 }
 
 process diffExpression {
+    // Réalise l'analyse d'expression différentielle, selon un seuillage donné par l'utilisateur en paramètre
     publishDir "results/${params.benchmark_id}/deseq2", mode: 'copy'
     input:
     path(count_matrix)
@@ -164,16 +172,17 @@ process diffExpression {
 
 
 process plotDeseq2 {
+    // Réalise les actions nécessaires afin de reproduire les figures de l'article
     publishDir "results/${params.benchmark_id}/plots", mode: 'copy'
     input:
     path(plot_script)
     path deseq2_csv
     path annotation_xlsx
     output:
-    path "DESeq2_MA_plot.pdf",                      emit: ma_plot_pdf
-    path "MAplot_translation_genes.png",            emit: ma_translation_png
-    path "DESeq2_with_pan_gene_symbols.csv",        emit: annotated
-    path "S_aureus_NCTC8325_translation_genes.csv", emit: translation_genes
+    path "1ere_figure.pdf",                      emit: ma_plot_pdf
+    path "2eme_figure.pdf",            emit: ma_translation_png
+    path "DESeq2_annoted.csv", emit: annotated
+    path "translation_genes.csv", emit: translation_genes
     script:
     """
     Rscript ${plot_script} ${deseq2_csv} ${annotation_xlsx} 
@@ -181,6 +190,7 @@ process plotDeseq2 {
 }
 
 process comparaisonArticle {
+    // Compare les résultats de notre analyse à ceux de l'article
     publishDir "results/${params.benchmark_id}/comparaison", mode: 'copy'
     input:
     path(comparaison_script)
@@ -188,7 +198,6 @@ process comparaisonArticle {
     path deseq2_article
     output:
     path "comparaison_DEGs.txt"
-
     script:
     """
     Rscript ${comparaison_script} ${deseq2_nous} ${deseq2_article}
@@ -196,82 +205,63 @@ process comparaisonArticle {
 }
 
 
-
 workflow MAPPING {
+    // Sous workflow regroupant les process de mapping
     take:
+    index_files
     trimmed
-    genome_url
     main:
-    genome = genomeDownload(genome_url)
-    index = genomeIndex(genome)
-    mapping_input = index.toList().combine(trimmed)
-    mapped = mappingBowtie(mapping_input)
+    mapped = mappingBowtie(index_files, trimmed)
     sorted_bam = mappingSamtools(mapped)
     emit:
-    bam_files = sorted_bam[0] // on recupere uniquement les fichiers bam de sorted_bam 
+    bam_files = sorted_bam[0]
 }
 
 
-workflow GET_READS {
+workflow COUNTS {
+    // Sous workflow regroupant les process de comptages
     take:
-    sras
+    bam_files
+    annotation
+    merge_script
     main:
-    if (params.download.toBoolean()) {
-        reads = readsDownload(sras)
-    } else {
-        reads = Channel.fromPath("data/fastq/*.fastq.gz", checkIfExists: true)
-    }
+    counts_input = bam_files.combine(annotation)
+    counts = readCounts(counts_input)
+    // Récupération de tous les fichiers de comptages
+    count_files = counts.count_files.map { count, summary -> count }.collect()
+    merged_counts = mergingCounts(count_files, merge_script)
     emit:
-    reads = reads
+    count_files = count_files
+    matrix = merged_counts.matrix
 }
-
-
 
 workflow {
-
+    // Récupération des données et des scripts nécessaires
+    sras = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.Run }
     annotation_ch = Channel.fromPath("${projectDir}/GeneSpecificInformation_NCTC8325.xlsx", checkIfExists: true)
     plot_script = channel.fromPath("scripts/plots.R",checkIfExists: true)
     deseq_script = channel.fromPath("scripts/deseq2.R", checkIfExists: true)
     comparaison_script = channel.fromPath("scripts/comparaison.R", checkIfExists: true)
     res_article = channel.fromPath("data/result_deseq_article.xls", checkIfExists: true)
     merge_script = channel.fromPath("scripts/merge_all_counts.R", checkIfExists: true)
-
-    if (params.plot_only.toBoolean()) {
-        println "== Juste plotting =="
-        // Existing DESeq2 results
-        deseq_results = channel.fromPath(params.deseq_results,checkIfExists: true)
-        // Generate plots
-        plots = plotDeseq2(plot_script, deseq_results, annotation_ch)
-        comparaison = comparaisonArticle(comparaison_script, plots.annotated, res_article)
-    }
-    else{
-    sras = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.Run }
-
-    reads = GET_READS(sras)
-    trimmed = trimmingReads(reads)
-
-    annotation = AnnotDownload(params.gff_url)
-
-    mapping_results = MAPPING(trimmed, params.genome_url) // call to sous wf
-    //bam_files = mapping_results.bam_files
-   
-    counts_input = mapping_results.bam_files.combine(annotation)
-    counts = readCounts(counts_input)
-
-    // recuperation de tous les fichiers de countage
-    count_files = counts.count_files.map { count, summary -> count }.collect()
-
-    // Load R scripts et metadata
     metadata = channel.fromPath(params.metadata)
 
-    // On merge all the count files
-    merged_counts = mergingCounts(count_files,merge_script)
-    deseq_res = diffExpression(merged_counts, metadata, deseq_script)
-
-    plots = plotDeseq2(plot_script, deseq_res.deseq2_csv, annotation_ch)
-    comparaison = comparaisonArticle(comparaison_script, plots.annotated, res_article)
-    
+    // Si l'utilisateur indique qu'il n'est pas nécessaire de télécharger les reads
+    if (!params.download.toBoolean()){
+        reads = Channel.fromPath("${params.path_reads}*.fastq.gz", checkIfExists: true)
+    }
+    else {
+        reads = readsDownload(sras)
     }
 
-
+    annotation = AnnotDownload(params.gff_url)
+    genome = genomeDownload(params.genome_url)
+    index = genomeIndex(genome)
+    trimmed = trimmingReads(reads).trimmed_files
+    mapping_results = MAPPING(index.index_files, trimmed)
+    count_results = COUNTS(mapping_results.bam_files, annotation, merge_script)
+    deseq_res = diffExpression(count_results.matrix, metadata, deseq_script)
+    // Process permettant de réaliser les figures de l'article et de comparer nos résultats aux leurs
+    plots = plotDeseq2(plot_script, deseq_res.deseq2_csv, annotation_ch)
+    comparaison = comparaisonArticle(comparaison_script, plots.annotated, res_article)
 }

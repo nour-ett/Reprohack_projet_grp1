@@ -1,4 +1,3 @@
-
 # But : mettre tous les counts des samples dans un seul fichier
 
 # Récupération des fichiers transmis par Nextflow
@@ -49,7 +48,6 @@ if (length(files) > 1) {
     if (!identical(gene_info$Geneid, tab$Geneid)) {
       stop("Ordre des gènes différents")
     }
-
     count_matrix[[sample_names[i]]] <- tab[[ncol(tab)]]
   }
 }
