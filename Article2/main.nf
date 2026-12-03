@@ -18,18 +18,6 @@ process transcriptomeDownload {
 }
 
 
-process AnnotDownload {
-    publishDir "data", mode: 'copy'
-    input:
-    val url
-    output:
-    path "annotation.gff3.gz"
-    script:
-    """
-    wget -q -O annotation.gff3.gz ${url}
-    """
-}
-
 process readsDownload {
     publishDir "data/fastq", mode: 'copy'
     input:
@@ -106,12 +94,10 @@ workflow {
     
     if (params.download.toBoolean()) {
         transcriptome     = transcriptomeDownload(params.transcriptome_url)
-        annotation = AnnotDownload(params.gff_url)
         ids   = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.run }
         reads = readsDownload(ids)
     } else {
         transcriptome     = channel.fromPath("data/transcriptome.fa.gz")
-        annotation = channel.fromPath("data/annotation.gff3.gz")
         reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
     }
 

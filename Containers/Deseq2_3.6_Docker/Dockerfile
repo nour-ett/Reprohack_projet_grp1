@@ -35,3 +35,13 @@ RUN R -e 'options(repos = c( \
         BioCexp  = "https://bioconductor.org/packages/3.6/data/experiment")); \
         install.packages("DESeq2", Ncpus = 4)' \
     && R -e 'stopifnot(as.character(packageVersion("DESeq2")) == "1.18.1")'
+
+# tximport (import des quant.sf Salmon), mêmes dépôts figés que DESeq2 (Bioconductor 3.6)
+# On l'installe pour un test pour les arrondis
+RUN R -e 'options(repos = c( \
+        CRAN     = "https://packagemanager.posit.co/cran/2018-01-15", \
+        BioCsoft = "https://bioconductor.org/packages/3.6/bioc", \
+        BioCann  = "https://bioconductor.org/packages/3.6/data/annotation", \
+        BioCexp  = "https://bioconductor.org/packages/3.6/data/experiment")); \
+        install.packages("tximport", Ncpus = 4)' \
+    && R -e 'library(tximport); cat("tximport", as.character(packageVersion("tximport")), "\n")'
