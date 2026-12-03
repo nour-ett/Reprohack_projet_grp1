@@ -2,7 +2,7 @@
 
 FROM ubuntu:20.04
 
-ENV SALMON_VERSION=1.2.1
+ENV SALMON_VERSION=1.2.0
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends procps wget ca-certificates \

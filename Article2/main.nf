@@ -2,6 +2,7 @@
 params.gff_url           = "https://ftp.ensembl.org/pub/release-100/gff3/mus_musculus/Mus_musculus.GRCm38.100.gff3.gz"
 params.transcriptome_url = "https://ftp.ensembl.org/pub/release-100/fasta/mus_musculus/cdna/Mus_musculus.GRCm38.cdna.all.fa.gz"
 params.infosRead         = "infosRead.csv"    // CSV construit à la main comme dit dans la consigne, utiliser samples_test.csv pour tester le pipeline
+
 params.download          = true
 
 process transcriptomeDownload {
@@ -16,29 +17,6 @@ process transcriptomeDownload {
     """
 }
 
-process genomeDownload {
-    publishDir "data", mode: 'copy'
-    input:
-    val url
-    output:
-    path "genome.fa.gz"
-    script:
-    """
-    wget -q -O genome.fa.gz ${url}
-    """
-}
-
-process AnnotDownload {
-    publishDir "data", mode: 'copy'
-    input:
-    val url
-    output:
-    path "annotation.gff3.gz"
-    script:
-    """
-    wget -q -O annotation.gff3.gz ${url}
-    """
-}
 
 process readsDownload {
     publishDir "data/fastq", mode: 'copy'
@@ -116,18 +94,18 @@ workflow {
     
     if (params.download.toBoolean()) {
         transcriptome     = transcriptomeDownload(params.transcriptome_url)
-        annotation = AnnotDownload(params.gff_url)
         ids   = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.run }
         reads = readsDownload(ids)
     } else {
         transcriptome     = channel.fromPath("data/transcriptome.fa.gz")
-        annotation = channel.fromPath("data/annotation.gff3.gz")
         reads = channel.fromFilePairs("data/fastq/*_{1,2}.fastq.gz").map { id, files -> tuple(id, files[0], files[1]) }
     }
-    index = salmonIndex(transcriptome)
+
+    index  = salmonIndex(transcriptome)
     salmon_quant = salmonQuant(index.first(), reads)
     quant_dirs = salmon_quant.map { srr, dir -> dir }.collect()
     deseq2_out = deseq2(quant_dirs, file(params.infosRead), file("${projectDir}/deseq2_analysis.R"))
     venn(deseq2_out, file("${projectDir}/vendiagram.R"))
 
 }
+
