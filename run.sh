@@ -39,11 +39,11 @@ cd Reprohack_projet_grp1
 #docker build -t deseq2-1.16:1.16.1 Containers/Deseq2_Docker/
 #apptainer build Containers/Deseq2_Docker/deseq2_1.16.1.img docker-daemon://deseq2-1.16:1.16.1
 #apptainer push Containers/Deseq2_Docker/deseq2_1.16.1.img oras://ghcr.io/${GITHUB_REPOSITORY}/deseq2-1.16:1.16.1
-#
-#docker build -t deseq2-3.6:3.6 Containers/Deseq2_3.6_Docker/
-#apptainer build Containers/Deseq2_3.6_Docker/deseq2_3.6.img docker-daemon://deseq2-3.6:3.6
-#apptainer push Containers/Deseq2_3.6_Docker/deseq2_3.6.img oras://ghcr.io/${GITHUB_REPOSITORY}/deseq2-3.6:3.6
-#
+
+docker build -t deseq2-3.6:3.6 Containers/Deseq2_3.6_Docker/
+apptainer build Containers/Deseq2_3.6_Docker/deseq2_3.6.img docker-daemon://deseq2-3.6:3.6
+apptainer push Containers/Deseq2_3.6_Docker/deseq2_3.6.img oras://ghcr.io/${GITHUB_REPOSITORY}/deseq2-3.6:3.6
+
 #docker build -t sra-pigz:3.1.0 Containers/sratool_pigz_docker/
 #apptainer build Containers/sratool_pigz_docker/sra_pigz_3.1.0.img docker-daemon://sra-pigz:3.1.0
 #apptainer push Containers/sratool_pigz_docker/sra_pigz_3.1.0.img oras://ghcr.io/${GITHUB_REPOSITORY}/sra-pigz:3.1.0
@@ -60,9 +60,9 @@ cd Reprohack_projet_grp1
 #apptainer build Containers/samtools_Docker/samtools_1.21.img docker-daemon://samtools:1.21
 #apptainer push Containers/samtools_Docker/samtools_1.21.img oras://ghcr.io/${GITHUB_REPOSITORY}/samtools:1.21
 
-docker build -t r_3.4.3:3.4.3 Containers/Venndiagram/
-apptainer build Containers/Venndiagram/r_3.4.3.img docker-daemon://r_3.4.3:3.4.3
-apptainer push Containers/Venndiagram/r_3.4.3.img oras://ghcr.io/${GITHUB_REPOSITORY}/r_3.4.3:3.4.3
+#docker build -t r_3.4.3:3.4.3 Containers/Venndiagram/
+#apptainer build Containers/Venndiagram/r_3.4.3.img docker-daemon://r_3.4.3:3.4.3
+#apptainer push Containers/Venndiagram/r_3.4.3.img oras://ghcr.io/${GITHUB_REPOSITORY}/r_3.4.3:3.4.3
 
 #docker build -t r_4.4.2:4.4.2 Containers/Plot_docker/
 #apptainer build Containers/Plot_docker/r_4.4.2.img docker-daemon://r_4.4.2:4.4.2
