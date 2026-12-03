@@ -57,7 +57,7 @@ p = ggplot(res, aes(x = baseMean,
   scale_color_manual(
     values = c(
       "Significatif" = "red",
-      "Pas significatif" = "grey75"
+      "Pas significatif" = "black"
     )
   ) +
   
@@ -214,6 +214,7 @@ get_brite_genes = function(brite_id, category_label) {
   }
   hits = gene_ko[
     gene_ko$KO %in% paste0("ko:", ko_ids),
+    ,
     drop = FALSE
   ]
   if (nrow(hits) == 0) {
@@ -387,10 +388,10 @@ p = ggplot(res_plot,
   
   # Significance colors
   scale_color_manual(
-    values = c(
-      "Significatif" = "red",
-      "Pas significatif" = "black"
-    )
+  values = c(
+    "Significatif" = "red",
+    "Pas significatif" = "grey70"
+  )
   ) +
   
   scale_x_continuous(
