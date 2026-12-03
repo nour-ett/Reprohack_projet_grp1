@@ -17,7 +17,7 @@ params.plot_only = false
 
 
 process readsDownload {
-    publishDir "data/fastq"
+    publishDir "data/fastq", mode: 'copy'
     input:
     val srr
     output:
@@ -225,18 +225,7 @@ workflow GET_READS {
     reads = reads
 }
 
-workflow TRIM_READS {
-    take:
-    reads
-    main:
-    if (params.trimming.toBoolean()) {
-        trimmed = trimmingReads(reads)
-    } else {
-        trimmed = Channel.fromPath("data/trimmed/*.trimmed.fastq.gz", checkIfExists: true)
-    }
-    emit:
-    trimmed = trimmed
-}
+
 
 workflow {
 
@@ -259,14 +248,14 @@ workflow {
     sras = channel.fromPath(params.infosRead).splitCsv(header: true).map { row -> row.Run }
 
     reads = GET_READS(sras)
-    trimmed = TRIM_READS(reads)
+    trimmed = trimmingReads(reads)
 
     annotation = AnnotDownload(params.gff_url)
 
     mapping_results = MAPPING(trimmed, params.genome_url) // call to sous wf
-    bam_files = mapping_results.bam_files
+    //bam_files = mapping_results.bam_files
    
-    counts_input = bam_files.combine(annotation)
+    counts_input = mapping_results.bam_files.combine(annotation)
     counts = readCounts(counts_input)
 
     // recuperation de tous les fichiers de countage
