@@ -2,7 +2,7 @@ suppressMessages(library(DESeq2))
 
 infos     <- "infosRead.csv"
 quant_dir <- "results/salmon"
-out_dir   <- "deseq2_results"
+out_dir   <- "results/deseq2_results"
 dir.create(out_dir, showWarnings = FALSE)
 
 coldata <- read.csv(infos, stringsAsFactors = FALSE)
