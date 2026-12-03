@@ -85,7 +85,6 @@ process venn {
     path "deseq2_merged.csv"
     script:
     """
-    cp deseq2_results/res_11dpi.csv deseq2_results/res_33dpi.csv .
     Rscript ${rscript}
     """
 }
