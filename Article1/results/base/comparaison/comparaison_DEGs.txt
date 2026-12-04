@@ -1,0 +1,14 @@
+ --- All --- 
+In both : 1350 soit 91.28% de correspondance
+Only in Article : 129
+Only in our results : 132
+
+ --- Up --- 
+In both : 630 soit 88.61% de correspondance
+Only in Article : 81
+Only in our results : 81
+
+ --- Down --- 
+In both : 708 soit 92.19% de correspondance
+Only in Article : 60
+Only in our results : 63
