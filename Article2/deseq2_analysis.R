@@ -2,8 +2,8 @@ suppressMessages(library(DESeq2))
 
 infos     <- "infosRead.csv"
 quant_dir <- "results/salmon"
-out_dir   <- "results/deseq2_results"
-dir.create(out_dir, showWarnings = FALSE)
+out_dir <- "deseq2_results"
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 coldata <- read.csv(infos, stringsAsFactors = FALSE)
 files <- file.path(quant_dir, paste0(coldata$run, "_quant"), "quant.sf")

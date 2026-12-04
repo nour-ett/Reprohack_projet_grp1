@@ -3,8 +3,8 @@ library(VennDiagram)
 
 # Param 
 
-fichier_acute = "results/deseq2_results/res_11dpi.csv"   
-fichier_chronic = "results/deseq2_results/res_33dpi.csv"   
+fichier_acute   = "deseq2_results/res_11dpi.csv"
+fichier_chronic = "deseq2_results/res_33dpi.csv"
 seuil_padj = 0.05 # pvalue ajustée 
 seuil_lfc = 1.5   
 
@@ -22,7 +22,7 @@ chronic <- lire(fichier_chronic, "Chronic")
 
 # Fusion des deux csv
 merged <- rbind(acute, chronic)
-write.csv(merged, "results/deseq2_merged.csv", row.names = FALSE)
+write.csv(merged, "deseq2_merged.csv", row.names = FALSE)
 
 #  Listes des gènes 
 up   <- function(df) df$gene[!is.na(df$padj) & df$padj < seuil_padj & df$log2FoldChange >  seuil_lfc]
