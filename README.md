@@ -1,19 +1,5 @@
 # Reprohack_projet_grp1
-
-Infos pour nous :
-
-De ce que j'ai compris ce qui va en dur dans le dépôt :
-Les Dockerfiles (genre ceux de Nour, en gros on créée les images que l'on ne trouve pas sur Damona)
-Le README.md de Containers, avec le tableau outil, version, origine et lien de l’image
-le code du workflow (main.nf, nextflow.config)
-les scripts R pour viz
-
-Ce qui n’y va jamais
-Les images .img (Damona) télécharger depuis leur lien
-Les données (FASTQ, génomes, BAM) télécharger depuis leurs liens
-et les dossiers générés par Nextflow (work/, results/) crée par le workflow 
-
-
+Groupe 1 : BOISRON - BUGGENHOUDT - DAGNAUD - ETTAYEB
 ## Manip setup de la VM
 
 Si vous travaillez sur la VM IFB, il faut copier la clé SSH que vous avez entré sur BioSphere et la copier dans Github
@@ -29,7 +15,7 @@ git config --global user.email "***@***"
 git clone **lien de votre fork**
 ```
 
-puis on installe java, nextflow et apptainer car capable de lire des .img et aussi les dockerfiles (aksip, je crois il avait dit ça):
+puis on installe java, nextflow et apptainer car capable de lire des .img et aussi les dockerfiles :
 ```
 sudo add-apt-repository -y ppa:apptainer/ppa
 sudo apt update
