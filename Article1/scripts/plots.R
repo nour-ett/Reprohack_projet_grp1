@@ -46,6 +46,9 @@ res$signi <- ifelse(
   "Pas significatif"
 )
 
+# seuil max des y (selon article)
+res$log2FoldChange <- pmax(pmin(res$log2FoldChange, 4.2), -4.2)
+
 #  Figure
 p = ggplot(res, aes(x = baseMean,
                      y = log2FoldChange)) +
@@ -63,7 +66,10 @@ p = ggplot(res, aes(x = baseMean,
   
   geom_hline(yintercept = 0, linetype = "dashed") +
   
-  coord_cartesian(ylim = c(-5, 5)) +
+  scale_y_continuous(
+    breaks = c(-4, -2, 0, 2, 4),
+    limits = c(-4.4, 4.4)
+  ) +
   
   labs(
     title = "MA Plot - all genes",
