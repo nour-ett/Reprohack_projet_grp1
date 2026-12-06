@@ -6,13 +6,22 @@ Groupe 1 : BOISRON - BUGGENHOUDT - DAGNAUD - ETTAYEB
 Article 1
 ```
 cd Reprohack_projet_grp1/Article1
-nextflow run main.nf --infosRead infosRead.csv
+nextflow run main.nf
 ```
 Article 2
 ```
 cd Reprohack_projet_grp1/Article2
-nextflow run main.nf --infosRead samples_test.csv
+nextflow run main.nf
 ```
+
+## Faire tourner le benchmark
+
+Article 1
+```
+cd Reprohack_projet_grp1/Article1
+nextflow run main.nf --benchmark_id ... --adapter ... --min_count ...
+```
+Exemple dans Article1/bench.sh
 
 ## Mise en place de la VM
 
