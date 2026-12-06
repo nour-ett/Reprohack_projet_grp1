@@ -1,6 +1,20 @@
 # Reprohack_projet_grp1
 Groupe 1 : BOISRON - BUGGENHOUDT - DAGNAUD - ETTAYEB
-## Manip setup de la VM
+
+## Faire tourner les analyses
+
+Article 1
+```
+cd Reprohack_projet_grp1/Article1
+nextflow run main.nf --infosRead infosRead.csv
+```
+Article 2
+```
+cd Reprohack_projet_grp1/Article2
+nextflow run main.nf --infosRead samples_test.csv
+```
+
+## Mise en place de la VM
 
 Si vous travaillez sur la VM IFB, il faut copier la clé SSH que vous avez entré sur BioSphere et la copier dans Github
 
@@ -28,48 +42,3 @@ nextflow -v
 cd
 ```
 
-Quand tout est installé vous pouvez déjà testé cette commande normalement il créée un fichier data et télécharge les données
-
-Article 1
-```
-cd Reprohack_projet_grp1/Article1
-nextflow run main.nf --infosRead infosRead.csv
-```
-Article 2
-```
-cd Reprohack_projet_grp1/Article2
-nextflow run main.nf --infosRead samples_test.csv
-```
-
-
-
-**Pas à faire : création d'un gitignore pour pas push des fichiers qu'on veut pas sur le repo :)** :
-```
-printf '%s\n' '*.img' '*.sif' '*.fastq' '*.fastq.gz' '*.bam' 'work/' '.nextflow*' 'results/' >> .gitignore
-```
-
-**(Pas à faire mais pour vous montrer comment j'ai trouver les images)**
-```
-pipx ensurepath
-pipx install damona
-source ~/.bashrc
-damona
-source ~/.bashrc
-```
-(quitter le terminal de la vm et revenir)
-
-puis on cherche avec damona search :
-```
-damona search samtools
-```
-Il affiche toutes les versions dispo il faut trouver le lien de notre version boom ça fait des chocapics
-**fin de l'explication (applause)**
-
-Pour télécharger les .img
-```
-wget https://zenodo.org/record/10894351/files/sratoolkit_3.1.0.img
-wget https://zenodo.org/record/7215278/files/samtools_1.15.0.img
-wget https://zenodo.org/record/22145522/files/trimmomatic_0.39.0.img
-wget https://zenodo.org/record/22144681/files/salmon_1.2.0.img
-wget https://zenodo.org/record/14415567/files/wget_1.24.5.img
-```
